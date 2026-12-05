@@ -1,767 +1,169 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3D ASCII Earth</title>
-
-<style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-body {
-    min-height: 100vh;
-    background: radial-gradient(circle, #102638, #030912 75%);
-    color: #dfffea;
-    font-family: Arial, sans-serif;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 20px;
-}
-
-.container {
-    width: 100%;
-    max-width: 1100px;
-    text-align: center;
-}
-
-h1 {
-    font-size: clamp(22px, 4vw, 38px);
-    font-weight: 400;
-    letter-spacing: 7px;
-    margin-bottom: 10px;
-}
-
-.subtitle {
-    color: #7899ad;
-    font-size: 13px;
-    margin-bottom: 25px;
-}
-
-.globe-container {
-    width: 100%;
-    min-height: 480px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    position: relative;
-    overflow: hidden;
-    border: 1px solid rgba(120, 190, 220, 0.2);
-    border-radius: 18px;
-    background: radial-gradient(circle, #102c40, #030a12 70%);
-    box-shadow: 0 0 60px rgba(55, 170, 200, 0.08);
-}
-
-#globe {
-    white-space: pre;
-    font-family: "Courier New", monospace;
-    font-size: clamp(7px, 1.15vw, 11px);
-    line-height: 1;
-    color: #a5f5c3;
-    text-shadow: 0 0 7px rgba(100, 255, 160, 0.5);
-    cursor: grab;
-    user-select: none;
-    touch-action: none;
-}
-
-#globe:active {
-    cursor: grabbing;
-}
-
-.controls {
-    margin-top: 20px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-button, select {
-    padding: 10px 17px;
-    background: #102638;
-    border: 1px solid #31566a;
-    color: #dfffea;
-    border-radius: 7px;
-    cursor: pointer;
-}
-
-button:hover, select:hover {
-    border-color: #73d7c5;
-}
-
-.speed {
-    color: #8ca9b9;
-    font-size: 13px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-input {
-    accent-color: #73d7c5;
-}
-
-.information {
-    display: flex;
-    justify-content: center;
-    gap: 35px;
-    margin-top: 25px;
-    flex-wrap: wrap;
-}
-
-.info-item {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.info-item span {
-    font-size: 10px;
-    letter-spacing: 2px;
-    color: #7899ad;
-}
-
-.info-item strong {
-    font-size: 14px;
-    font-weight: 400;
-}
-
-footer {
-    margin-top: 25px;
-    color: #587789;
-    font-size: 12px;
-}
-
-@media(max-width: 600px) {
-    .globe-container {
-        min-height: 350px;
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Geometric Logo ASCII Art</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
 
-    h1 {
-        letter-spacing: 4px;
+    body {
+      background-color: #0b0b0b;
+      color: #f4f4f4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 20px;
     }
 
-    .information {
-        gap: 18px;
+    .controls {
+      margin-bottom: 16px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      font-size: 14px;
     }
-}
-</style>
+
+    button {
+      background: #222;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #333;
+    }
+
+    /* Monospace font with tight line-height prevents vertical stretching */
+    #ascii-output {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 9px;
+      line-height: 0.58;
+      letter-spacing: 0.5px;
+      white-space: pre;
+      user-select: all;
+      background: #000;
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid #222;
+    }
+  </style>
 </head>
-
 <body>
 
-<div class="container">
-
-    <h1>EARTH IN MOTION</h1>
-
-    <p class="subtitle">
-        REAL WORLD GEOGRAPHY · 3D ASCII PROJECTION
-    </p>
-
-    <div class="globe-container">
-        <pre id="globe">Loading geographical data...</pre>
-    </div>
-
-    <div class="controls">
-
-        <button id="pause">Pause</button>
-
-        <button id="reverse">Reverse</button>
-
-        <button id="reset">Reset</button>
-
-        <label class="speed">
-            Speed
-            <input type="range" id="speed"
-                   min="1" max="10" value="4">
-            <span id="speedValue">4</span>
-        </label>
-
-        <select id="style">
-            <option value="soft">Soft ASCII</option>
-            <option value="classic">Classic ASCII</option>
-            <option value="dense">Dense ASCII</option>
-        </select>
-
-    </div>
-
-    <div class="information">
-
-        <div class="info-item">
-            <span>ROTATION</span>
-            <strong id="angle">000°</strong>
-        </div>
-
-        <div class="info-item">
-            <span>STATUS</span>
-            <strong id="status">Loading</strong>
-        </div>
-
-        <div class="info-item">
-            <span>GEOGRAPHY</span>
-            <strong>Natural Earth</strong>
-        </div>
-
-    </div>
-
-    <footer>
-        DRAG THE EARTH TO ROTATE · EXPLORE THE WORLD
-    </footer>
-
-</div>
-
-
-<script>
-
-// ========================================
-// 1. GEOGRAPHICAL DATA
-// ========================================
-
-const GEOJSON_URL =
-"https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson";
-
-const globe = document.getElementById("globe");
-
-const canvas = document.createElement("canvas");
-
-canvas.width = 1440;
-canvas.height = 720;
-
-const ctx = canvas.getContext("2d", {
-    willReadFrequently: true
-});
-
-let mapPixels = null;
-
-
-// ========================================
-// 2. GLOBE SETTINGS
-// ========================================
-
-const radius = 19;
-
-const rows = radius * 2 + 1;
-
-const cols = 83;
-
-const horizontalRadius = (cols - 1) / 2;
-
-let angle = -0.45;
-
-let direction = 1;
-
-let running = true;
-
-let dragging = false;
-
-let previousX = 0;
-
-let speed = 4;
-
-let lastFrame = 0;
-
-const ramps = {
-
-    soft: ["█", "▓", "▒", "░", "·"],
-
-    classic: ["#", "%", "+", ":", "."],
-
-    dense: ["@", "#", "W", "=", "-"]
-
-};
-
-
-// ========================================
-// 3. STAR BACKGROUND
-// ========================================
-
-const stars = Array.from(
-    { length: rows },
-    () => Array.from(
-        { length: cols },
-        () => Math.random() > 0.975 ? "." : " "
-    )
-);
-
-
-// ========================================
-// 4. DRAW GEOGRAPHICAL DATA
-// ========================================
-
-function drawRing(ring, color) {
-
-    if (!ring || ring.length < 3) return;
-
-    ctx.beginPath();
-
-    let penDown = false;
-
-    let previousLongitude = null;
-
-    for (const point of ring) {
-
-        const longitude = point[0];
-
-        const latitude = point[1];
-
-        const x =
-            ((longitude + 180) / 360) * canvas.width;
-
-        const y =
-            ((90 - latitude) / 180) * canvas.height;
-
-        // Prevent lines crossing the entire map
-        // at the international date line.
-
-        if (
-            previousLongitude !== null &&
-            Math.abs(longitude - previousLongitude) > 180
-        ) {
-
-            ctx.fill();
-
-            ctx.beginPath();
-
-            penDown = false;
-
+  <div class="controls">
+    <label for="resolution">Width:</label>
+    <input type="range" id="resolution" min="50" max="140" value="90" />
+    <button id="invert-btn">Invert Colors</button>
+    <button id="copy-btn">Copy ASCII</button>
+  </div>
+
+  <pre id="ascii-output"></pre>
+
+  <script>
+    const output = document.getElementById("ascii-output");
+    const resolutionSlider = document.getElementById("resolution");
+    const invertBtn = document.getElementById("invert-btn");
+    const copyBtn = document.getElementById("copy-btn");
+
+    // Characters ordered from dark (background) to bright (circle)
+    let density = " .:-=+*#%@";
+    let isInverted = false;
+
+    function renderLogoToAscii(cols) {
+      // Characters are taller than they are wide, so halve the row count
+      const rows = Math.floor(cols * 0.55);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = cols;
+      canvas.height = rows;
+      const ctx = canvas.getContext("2d");
+
+      // 1. Black square background
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, cols, rows);
+
+      // 2. White outer circle
+      const cx = cols / 2;
+      const cy = rows / 2;
+      const radius = Math.min(cx, cy) * 0.86;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3. Draw the three rotated black geometric shapes inside
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-Math.PI / 4); // Rotate -45 degrees to create the chevron/M peaks
+
+      ctx.fillStyle = "#000000";
+      const unit = radius * 0.25;
+      const gap = unit * 0.35;
+
+      // Bottom-left diamond (square rotated 45 deg)
+      ctx.fillRect(-unit * 1.4, unit * 0.35, unit, unit);
+
+      // Middle diagonal bar
+      ctx.fillRect(-unit * 1.4, -unit - gap + unit * 0.35, unit * 2.5, unit);
+
+      // Top-right diagonal bar
+      ctx.fillRect(
+        -unit * 1.4 + unit + gap,
+        -unit * 2 - gap * 2 + unit * 0.35,
+        unit * 2.5,
+        unit
+      );
+
+      ctx.restore();
+
+      // 4. Convert pixel brightness values to ASCII characters
+      const imageData = ctx.getImageData(0, 0, cols, rows).data;
+      const chars = isInverted ? density.split("").reverse().join("") : density;
+      let asciiArt = "";
+
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const offset = (y * cols + x) * 4;
+          const brightness = imageData[offset]; // Grayscale, so R = G = B
+          const charIndex = Math.floor((brightness / 255) * (chars.length - 1));
+          asciiArt += chars[charIndex];
         }
+        asciiArt += "\n";
+      }
 
-        if (!penDown) {
-
-            ctx.moveTo(x, y);
-
-            penDown = true;
-
-        } else {
-
-            ctx.lineTo(x, y);
-
-        }
-
-        previousLongitude = longitude;
-
+      output.textContent = asciiArt;
     }
 
-    ctx.closePath();
-
-    ctx.fillStyle = color;
-
-    ctx.fill();
-}
-
-
-function drawPolygon(polygon) {
-
-    if (!polygon.length) return;
-
-    // Draw the main land area.
-
-    drawRing(polygon[0], "#ffffff");
-
-    // Remove holes, such as lakes.
-
-    for (let i = 1; i < polygon.length; i++) {
-
-        drawRing(polygon[i], "#000000");
-
-    }
-
-}
-
-
-function buildWorldMap(data) {
-
-    ctx.fillStyle = "#000000";
-
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    for (const feature of data.features) {
-
-        const geometry = feature.geometry;
-
-        if (!geometry) continue;
-
-        if (geometry.type === "Polygon") {
-
-            drawPolygon(geometry.coordinates);
-
-        }
-
-        if (geometry.type === "MultiPolygon") {
-
-            for (const polygon of geometry.coordinates) {
-
-                drawPolygon(polygon);
-
-            }
-
-        }
-
-    }
-
-    // Save the map pixels for fast globe rendering.
-
-    mapPixels = ctx.getImageData(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    ).data;
-
-}
-
-
-// ========================================
-// 5. CHECK WHETHER A POINT IS LAND
-// ========================================
-
-function isLand(longitude, latitude) {
-
-    const lon =
-        ((longitude + 180) % 360 + 360) % 360 - 180;
-
-    const x = Math.floor(
-        ((lon + 180) / 360) * canvas.width
-    );
-
-    const y = Math.floor(
-        ((90 - latitude) / 180) * canvas.height
-    );
-
-    const index =
-        (y * canvas.width + x) * 4;
-
-    return mapPixels[index] > 100;
-
-}
-
-
-// ========================================
-// 6. RENDER THE 3D ASCII EARTH
-// ========================================
-
-function renderGlobe() {
-
-    if (!mapPixels) return;
-
-    const ramp = ramps[
-        document.getElementById("style").value
-    ];
-
-    const output = [];
-
-    const cosA = Math.cos(angle);
-
-    const sinA = Math.sin(angle);
-
-    for (let row = 0; row < rows; row++) {
-
-        const y = (radius - row) / radius;
-
-        let line = "";
-
-        for (let col = 0; col < cols; col++) {
-
-            const x =
-                (col - horizontalRadius) /
-                horizontalRadius;
-
-            const distanceSquared =
-                x * x + y * y;
-
-            // Outside the sphere.
-
-            if (distanceSquared > 1) {
-
-                line += stars[row][col];
-
-                continue;
-
-            }
-
-            // Calculate the visible 3D surface.
-
-            const z = Math.sqrt(
-                1 - distanceSquared
-            );
-
-            // Rotate the sphere.
-
-            const mapX =
-                x * cosA + z * sinA;
-
-            const mapZ =
-                -x * sinA + z * cosA;
-
-            // Convert the 3D point to latitude/longitude.
-
-            const latitude =
-                Math.asin(
-                    Math.max(-1, Math.min(1, y))
-                ) * 180 / Math.PI;
-
-            const longitude =
-                Math.atan2(mapX, mapZ) *
-                180 / Math.PI;
-
-            // Check actual geographical land.
-
-            if (isLand(longitude, latitude)) {
-
-                let shade;
-
-                if (z > 0.86) shade = 0;
-
-                else if (z > 0.68) shade = 1;
-
-                else if (z > 0.47) shade = 2;
-
-                else if (z > 0.25) shade = 3;
-
-                else shade = 4;
-
-                line += ramp[shade];
-
-            } else {
-
-                line +=
-                    z > 0.2 &&
-                    (row * 17 + col * 11) % 37 === 0
-                    ? "·"
-                    : " ";
-
-            }
-
-        }
-
-        output.push(line);
-
-    }
-
-    globe.textContent = output.join("\n");
-
-    let degrees = Math.round(
-        angle * 180 / Math.PI
-    );
-
-    degrees = (degrees % 360 + 360) % 360;
-
-    document.getElementById("angle").textContent =
-        String(degrees).padStart(3, "0") + "°";
-
-}
-
-
-// ========================================
-// 7. LOAD THE WORLD MAP
-// ========================================
-
-async function loadWorldMap() {
-
-    try {
-
-        const response = await fetch(GEOJSON_URL);
-
-        if (!response.ok) {
-
-            throw new Error("Could not retrieve map data.");
-
-        }
-
-        const data = await response.json();
-
-        buildWorldMap(data);
-
-        document.getElementById("status").textContent =
-            "Running";
-
-        renderGlobe();
-
-    } catch (error) {
-
-        console.error(error);
-
-        globe.textContent =
-            "Unable to load geographical data.\n\nCheck your internet connection\nand reload the page.";
-
-        document.getElementById("status").textContent =
-            "Map unavailable";
-
-    }
-
-}
-
-
-// ========================================
-// 8. ANIMATION
-// ========================================
-
-function animate(time) {
-
-    if (time - lastFrame > 65) {
-
-        lastFrame = time;
-
-        if (running && !dragging && mapPixels) {
-
-            angle += direction * speed * 0.00085;
-
-            if (angle > Math.PI * 2) {
-
-                angle -= Math.PI * 2;
-
-            }
-
-            if (angle < 0) {
-
-                angle += Math.PI * 2;
-
-            }
-
-        }
-
-        renderGlobe();
-
-    }
-
-    requestAnimationFrame(animate);
-
-}
-
-
-// ========================================
-// 9. PAUSE AND RESUME
-// ========================================
-
-document.getElementById("pause").onclick =
-function () {
-
-    running = !running;
-
-    this.textContent = running ? "Pause" : "Resume";
-
-    document.getElementById("status").textContent =
-        running ? "Running" : "Paused";
-
-};
-
-
-// ========================================
-// 10. REVERSE ROTATION
-// ========================================
-
-document.getElementById("reverse").onclick =
-function () {
-
-    direction *= -1;
-
-};
-
-
-// ========================================
-// 11. RESET GLOBE
-// ========================================
-
-document.getElementById("reset").onclick =
-function () {
-
-    angle = -0.45;
-
-    direction = 1;
-
-    renderGlobe();
-
-};
-
-
-// ========================================
-// 12. ROTATION SPEED
-// ========================================
-
-document.getElementById("speed").oninput =
-function () {
-
-    speed = Number(this.value);
-
-    document.getElementById("speedValue").textContent =
-        speed;
-
-};
-
-
-// ========================================
-// 13. ASCII CHARACTER STYLE
-// ========================================
-
-document.getElementById("style").onchange =
-function () {
-
-    renderGlobe();
-
-};
-
-
-// ========================================
-// 14. MOUSE AND TOUCH INTERACTION
-// ========================================
-
-globe.addEventListener("pointerdown", function(event) {
-
-    if (!mapPixels) return;
-
-    dragging = true;
-
-    previousX = event.clientX;
-
-    globe.setPointerCapture(event.pointerId);
-
-});
-
-
-globe.addEventListener("pointermove", function(event) {
-
-    if (!dragging) return;
-
-    const movement =
-        event.clientX - previousX;
-
-    angle += movement * 0.012;
-
-    previousX = event.clientX;
-
-    renderGlobe();
-
-});
-
-
-function stopDragging() {
-
-    dragging = false;
-
-}
-
-globe.addEventListener("pointerup", stopDragging);
-
-globe.addEventListener("pointercancel", stopDragging);
-
-globe.addEventListener("lostpointercapture", stopDragging);
-
-
-// ========================================
-// 15. START THE EXPERIENCE
-// ========================================
-
-loadWorldMap();
-
-requestAnimationFrame(animate);
-
-</script>
-
+    // Event Listeners
+    resolutionSlider.addEventListener("input", (e) => {
+      renderLogoToAscii(parseInt(e.target.value, 10));
+    });
+
+    invertBtn.addEventListener("click", () => {
+      isInverted = !isInverted;
+      renderLogoToAscii(parseInt(resolutionSlider.value, 10));
+    });
+
+    copyBtn.addEventListener("click", () => {
+      navigator.clipboard.writeText(output.textContent);
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => (copyBtn.textContent = "Copy ASCII"), 1500);
+    });
+
+    // Initial render
+    renderLogoToAscii(90);
+  </script>
 </body>
 </html>
