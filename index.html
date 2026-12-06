@@ -5,58 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Geometric Logo ASCII Art</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      background-color: #0b0b0b;
-      color: #f4f4f4;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, sans-serif;
-      padding: 20px;
-    }
-
-    .controls {
-      margin-bottom: 16px;
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      font-size: 14px;
-    }
-
-    button {
-      background: #222;
-      color: #fff;
-      border: 1px solid #444;
-      padding: 6px 14px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background: #333;
-    }
-
-    /* Monospace font with tight line-height prevents vertical stretching */
     #ascii-output {
-      font-family: "Courier New", Courier, monospace;
-      font-size: 9px;
-      line-height: 0.58;
-      letter-spacing: 0.5px;
-      white-space: pre;
-      user-select: all;
-      background: #000;
-      padding: 20px;
-      border-radius: 12px;
-      border: 1px solid #222;
-    }
+    font-family: "Courier New", Courier, monospace;
+    font-size: 9px;
+    line-height: 0.58;
+    letter-spacing: 0.5px;
+    white-space: pre;
+    user-select: all;
+    background: #000;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #222;
+}
   </style>
 </head>
 <body>
@@ -72,98 +32,144 @@
 
   <script>
     const output = document.getElementById("ascii-output");
-    const resolutionSlider = document.getElementById("resolution");
-    const invertBtn = document.getElementById("invert-btn");
-    const copyBtn = document.getElementById("copy-btn");
+const resolutionSlider = document.getElementById("resolution");
+const invertBtn = document.getElementById("invert-btn");
+const copyBtn = document.getElementById("copy-btn");
 
-    // Characters ordered from dark (background) to bright (circle)
-    let density = " .:-=+*#%@";
-    let isInverted = false;
+let density = " .:-=+*#%@";
+let isInverted = false;
 
-    function renderLogoToAscii(cols) {
-      // Characters are taller than they are wide, so halve the row count
-      const rows = Math.floor(cols * 0.55);
+function renderLogoToAscii(cols) {
 
-      const canvas = document.createElement("canvas");
-      canvas.width = cols;
-      canvas.height = rows;
-      const ctx = canvas.getContext("2d");
+    // Keep the canvas square to preserve the original logo proportions
+    const rows = cols;
 
-      // 1. Black square background
-      ctx.fillStyle = "#000000";
-      ctx.fillRect(0, 0, cols, rows);
+    const canvas = document.createElement("canvas");
+    canvas.width = cols;
+    canvas.height = rows;
 
-      // 2. White outer circle
-      const cx = cols / 2;
-      const cy = rows / 2;
-      const radius = Math.min(cx, cy) * 0.86;
+    const ctx = canvas.getContext("2d");
 
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fill();
+    // Scale from the original 1080 x 1080 logo reference
+    const scale = cols / 1080;
 
-      // 3. Draw the three rotated black geometric shapes inside
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(-Math.PI / 4); // Rotate -45 degrees to create the chevron/M peaks
+    ctx.scale(scale, scale);
 
-      ctx.fillStyle = "#000000";
-      const unit = radius * 0.25;
-      const gap = unit * 0.35;
+    // Black background
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, 1080, 1080);
 
-      // Bottom-left diamond (square rotated 45 deg)
-      ctx.fillRect(-unit * 1.4, unit * 0.35, unit, unit);
+    // White outer circle
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(540, 558, 445, 0, Math.PI * 2);
+    ctx.fill();
 
-      // Middle diagonal bar
-      ctx.fillRect(-unit * 1.4, -unit - gap + unit * 0.35, unit * 2.5, unit);
+    // Black geometric logo
+    ctx.fillStyle = "#000000";
 
-      // Top-right diagonal bar
-      ctx.fillRect(
-        -unit * 1.4 + unit + gap,
-        -unit * 2 - gap * 2 + unit * 0.35,
-        unit * 2.5,
-        unit
-      );
+    // Helper function for drawing polygons
+    function drawPolygon(points) {
 
-      ctx.restore();
+        ctx.beginPath();
 
-      // 4. Convert pixel brightness values to ASCII characters
-      const imageData = ctx.getImageData(0, 0, cols, rows).data;
-      const chars = isInverted ? density.split("").reverse().join("") : density;
-      let asciiArt = "";
+        ctx.moveTo(points[0][0], points[0][1]);
 
-      for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < cols; x++) {
-          const offset = (y * cols + x) * 4;
-          const brightness = imageData[offset]; // Grayscale, so R = G = B
-          const charIndex = Math.floor((brightness / 255) * (chars.length - 1));
-          asciiArt += chars[charIndex];
+        for (let i = 1; i < points.length; i++) {
+            ctx.lineTo(points[i][0], points[i][1]);
         }
-        asciiArt += "\n";
-      }
 
-      output.textContent = asciiArt;
+        ctx.closePath();
+        ctx.fill();
     }
 
-    // Event Listeners
-    resolutionSlider.addEventListener("input", (e) => {
-      renderLogoToAscii(parseInt(e.target.value, 10));
-    });
+    // 1. Left diamond
+    drawPolygon([
+        [373, 529],
+        [450, 606],
+        [373, 684],
+        [296, 606]
+    ]);
 
-    invertBtn.addEventListener("click", () => {
-      isInverted = !isInverted;
-      renderLogoToAscii(parseInt(resolutionSlider.value, 10));
-    });
+    // 2. Middle diagonal bar
+    drawPolygon([
+        [405, 379],
+        [632, 606],
+        [558, 681],
+        [331, 453]
+    ]);
 
-    copyBtn.addEventListener("click", () => {
-      navigator.clipboard.writeText(output.textContent);
-      copyBtn.textContent = "Copied!";
-      setTimeout(() => (copyBtn.textContent = "Copy ASCII"), 1500);
-    });
+    // 3. Right diagonal bar
+    drawPolygon([
+        [592, 379],
+        [818, 606],
+        [743, 681],
+        [517, 453]
+    ]);
 
-    // Initial render
-    renderLogoToAscii(90);
+    // Convert image brightness into ASCII characters
+    const imageData = ctx.getImageData(0, 0, cols, rows).data;
+
+    const chars = isInverted
+        ? density.split("").reverse().join("")
+        : density;
+
+    let asciiArt = "";
+
+    for (let y = 0; y < rows; y++) {
+
+        for (let x = 0; x < cols; x++) {
+
+            const offset = (y * cols + x) * 4;
+
+            const brightness = imageData[offset];
+
+            const charIndex = Math.floor(
+                (brightness / 255) * (chars.length - 1)
+            );
+
+            asciiArt += chars[charIndex];
+        }
+
+        asciiArt += "\n";
+    }
+
+    output.textContent = asciiArt;
+}
+
+
+// Resolution control
+resolutionSlider.addEventListener("input", (e) => {
+    renderLogoToAscii(parseInt(e.target.value, 10));
+});
+
+
+// Invert colors
+invertBtn.addEventListener("click", () => {
+
+    isInverted = !isInverted;
+
+    renderLogoToAscii(
+        parseInt(resolutionSlider.value, 10)
+    );
+});
+
+
+// Copy ASCII
+copyBtn.addEventListener("click", async () => {
+
+    await navigator.clipboard.writeText(output.textContent);
+
+    copyBtn.textContent = "Copied!";
+
+    setTimeout(() => {
+        copyBtn.textContent = "Copy ASCII";
+    }, 1500);
+});
+
+
+// Initial rendering
+renderLogoToAscii(90);
   </script>
 </body>
 </html>
