@@ -1,175 +1,609 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Geometric Logo ASCII Art</title>
-  <style>
-    #ascii-output {
-    font-family: "Courier New", Courier, monospace;
-    font-size: 9px;
-    line-height: 0.58;
-    letter-spacing: 0.5px;
-    white-space: pre;
-    user-select: all;
-    background: #000;
-    padding: 20px;
-    border-radius: 12px;
-    border: 1px solid #222;
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d18">
+
+<title>Earth | 3D ASCII Visualizer</title>
+
+<style>
+
+/* =================================
+   1. GLOBAL STYLING
+================================= */
+
+:root {
+    --background: #080d18;
+    --panel: #111827;
+    --border: #273449;
+
+    --green: #6A9955;
+    --blue: #569CD6;
+    --cyan: #4FC1FF;
+    --yellow: #DCDCAA;
+    --orange: #CE9178;
+    --purple: #C586C0;
+    --white: #D4D4D4;
 }
-  </style>
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background:
+        radial-gradient(
+            ellipse at center,
+            #142438 0%,
+            #080d18 65%,
+            #03070d 100%
+        );
+
+    color: var(--white);
+    font-family: "Segoe UI", Arial, sans-serif;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 25px 15px;
+}
+
+
+/* =================================
+   2. MAIN CONTAINER
+================================= */
+
+.container {
+    width: 100%;
+    max-width: 1150px;
+    text-align: center;
+}
+
+.header {
+    margin-bottom: 25px;
+}
+
+.header h1 {
+    font-size: clamp(23px, 4vw, 38px);
+    font-weight: 400;
+    letter-spacing: 7px;
+    color: #D4D4D4;
+}
+
+.header p {
+    margin-top: 10px;
+    color: #858FA3;
+    font-size: 13px;
+    letter-spacing: 2px;
+}
+
+.eyebrow {
+    color: var(--cyan);
+    font-size: 11px;
+    letter-spacing: 4px;
+    margin-bottom: 12px;
+}
+
+
+/* =================================
+   3. GLOBE DISPLAY
+================================= */
+
+.globe-container {
+    position: relative;
+
+    width: 100%;
+    min-height: 490px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    overflow: hidden;
+
+    border: 1px solid rgba(86, 156, 214, 0.25);
+    border-radius: 18px;
+
+    background:
+        radial-gradient(
+            circle at center,
+            rgba(30, 75, 110, 0.3),
+            transparent 65%
+        ),
+        linear-gradient(
+            145deg,
+            #101e30,
+            #070c15
+        );
+
+    box-shadow:
+        0 0 60px rgba(79, 193, 255, 0.06),
+        inset 0 0 50px rgba(79, 193, 255, 0.04);
+}
+
+/* Atmospheric outline */
+
+.globe-container::before {
+    content: "";
+
+    position: absolute;
+
+    width: min(65vw, 570px);
+    aspect-ratio: 1;
+
+    border-radius: 50%;
+
+    border: 1px solid rgba(79, 193, 255, 0.12);
+
+    box-shadow:
+        0 0 40px rgba(79, 193, 255, 0.08),
+        inset 0 0 40px rgba(79, 193, 255, 0.04);
+
+    pointer-events: none;
+}
+
+
+/* =================================
+   4. ASCII GLOBE
+================================= */
+
+#globe {
+    position: relative;
+    z-index: 2;
+
+    font-family: "Courier New", monospace;
+
+    font-size: clamp(7px, 1.15vw, 11px);
+
+    line-height: 1;
+
+    white-space: pre;
+
+    text-align: center;
+
+    user-select: none;
+
+    cursor: grab;
+
+    touch-action: none;
+}
+
+#globe:active {
+    cursor: grabbing;
+}
+
+/* Individual ASCII colours */
+
+.land-bright {
+    color: #DCDCAA;
+    text-shadow: 0 0 8px rgba(220, 220, 170, 0.5);
+}
+
+.land-green {
+    color: #6A9955;
+    text-shadow: 0 0 7px rgba(106, 153, 85, 0.5);
+}
+
+.land-light {
+    color: #B5CEA8;
+}
+
+.land-orange {
+    color: #CE9178;
+    text-shadow: 0 0 7px rgba(206, 145, 120, 0.4);
+}
+
+.land-purple {
+    color: #C586C0;
+}
+
+.ocean {
+    color: #569CD6;
+    text-shadow: 0 0 7px rgba(86, 156, 214, 0.5);
+}
+
+.ocean-light {
+    color: #4FC1FF;
+}
+
+.stars {
+    color: #858FA3;
+}
+
+
+/* =================================
+   5. INFORMATION LABELS
+================================= */
+
+.corner {
+    position: absolute;
+
+    color: #858FA3;
+
+    font-size: 10px;
+
+    letter-spacing: 2px;
+
+    z-index: 3;
+}
+
+.top-left {
+    top: 20px;
+    left: 20px;
+}
+
+.top-right {
+    top: 20px;
+    right: 20px;
+}
+
+.bottom-left {
+    bottom: 20px;
+    left: 20px;
+}
+
+.bottom-right {
+    bottom: 20px;
+    right: 20px;
+}
+
+
+/* =================================
+   6. CONTROL PANEL
+================================= */
+
+.panel {
+    margin-top: 18px;
+
+    padding: 20px;
+
+    border: 1px solid var(--border);
+
+    border-radius: 12px;
+
+    background: rgba(17, 24, 39, 0.9);
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    gap: 20px;
+
+    flex-wrap: wrap;
+}
+
+.statistics {
+    display: flex;
+    gap: 25px;
+    flex-wrap: wrap;
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.stat span {
+    color: #858FA3;
+    font-size: 10px;
+    letter-spacing: 2px;
+}
+
+.stat strong {
+    color: #D4D4D4;
+    font-size: 14px;
+    font-weight: 400;
+}
+
+
+/* =================================
+   7. BUTTONS
+================================= */
+
+.controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+button, select {
+    padding: 10px 15px;
+
+    border-radius: 6px;
+
+    background: #1B2A41;
+
+    color: #D4D4D4;
+
+    border: 1px solid #35465E;
+
+    font-size: 12px;
+
+    cursor: pointer;
+}
+
+button:hover, select:hover {
+    border-color: var(--cyan);
+    background: #233B56;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.speed {
+    color: #858FA3;
+
+    font-size: 12px;
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+input[type="range"] {
+    width: 85px;
+    accent-color: var(--cyan);
+}
+
+
+/* =================================
+   8. COLOUR LEGEND
+================================= */
+
+.legend {
+    margin-top: 22px;
+
+    display: flex;
+
+    justify-content: center;
+
+    flex-wrap: wrap;
+
+    gap: 20px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    color: #858FA3;
+
+    font-size: 11px;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.green { background: #6A9955; }
+.blue { background: #569CD6; }
+.cyan { background: #4FC1FF; }
+.yellow { background: #DCDCAA; }
+.orange { background: #CE9178; }
+.purple { background: #C586C0; }
+
+
+/* =================================
+   9. FOOTER
+================================= */
+
+footer {
+    margin-top: 25px;
+    color: #64748B;
+    font-size: 11px;
+    letter-spacing: 2px;
+}
+
+
+/* =================================
+   10. RESPONSIVE DESIGN
+================================= */
+
+@media(max-width: 650px) {
+
+    .globe-container {
+        min-height: 350px;
+    }
+
+    .panel {
+        justify-content: center;
+    }
+
+    .statistics {
+        justify-content: center;
+    }
+
+    .header h1 {
+        letter-spacing: 4px;
+    }
+
+    .corner {
+        font-size: 8px;
+    }
+
+}
+
+</style>
 </head>
+
 <body>
 
-  <div class="controls">
-    <label for="resolution">Width:</label>
-    <input type="range" id="resolution" min="50" max="140" value="90" />
-    <button id="invert-btn">Invert Colors</button>
-    <button id="copy-btn">Copy ASCII</button>
-  </div>
+<div class="container">
 
-  <pre id="ascii-output"></pre>
+    <header class="header">
 
-  <script>
-    const output = document.getElementById("ascii-output");
-const resolutionSlider = document.getElementById("resolution");
-const invertBtn = document.getElementById("invert-btn");
-const copyBtn = document.getElementById("copy-btn");
+        <div class="eyebrow">
+            DIGITAL PLANETARY SYSTEM
+        </div>
 
-let density = " .:-=+*#%@";
-let isInverted = false;
+        <h1>EARTH IN MOTION</h1>
 
-function renderLogoToAscii(cols) {
+        <p>
+            REAL GEOGRAPHY · 3D ASCII VISUALIZATION
+        </p>
 
-    // Keep the canvas square to preserve the original logo proportions
-    const rows = cols;
-
-    const canvas = document.createElement("canvas");
-    canvas.width = cols;
-    canvas.height = rows;
-
-    const ctx = canvas.getContext("2d");
-
-    // Scale from the original 1080 x 1080 logo reference
-    const scale = cols / 1080;
-
-    ctx.scale(scale, scale);
-
-    // Black background
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(0, 0, 1080, 1080);
-
-    // White outer circle
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(540, 558, 445, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Black geometric logo
-    ctx.fillStyle = "#000000";
-
-    // Helper function for drawing polygons
-    function drawPolygon(points) {
-
-        ctx.beginPath();
-
-        ctx.moveTo(points[0][0], points[0][1]);
-
-        for (let i = 1; i < points.length; i++) {
-            ctx.lineTo(points[i][0], points[i][1]);
-        }
-
-        ctx.closePath();
-        ctx.fill();
-    }
-
-    // 1. Left diamond
-    drawPolygon([
-        [373, 529],
-        [450, 606],
-        [373, 684],
-        [296, 606]
-    ]);
-
-    // 2. Middle diagonal bar
-    drawPolygon([
-        [405, 379],
-        [632, 606],
-        [558, 681],
-        [331, 453]
-    ]);
-
-    // 3. Right diagonal bar
-    drawPolygon([
-        [592, 379],
-        [818, 606],
-        [743, 681],
-        [517, 453]
-    ]);
-
-    // Convert image brightness into ASCII characters
-    const imageData = ctx.getImageData(0, 0, cols, rows).data;
-
-    const chars = isInverted
-        ? density.split("").reverse().join("")
-        : density;
-
-    let asciiArt = "";
-
-    for (let y = 0; y < rows; y++) {
-
-        for (let x = 0; x < cols; x++) {
-
-            const offset = (y * cols + x) * 4;
-
-            const brightness = imageData[offset];
-
-            const charIndex = Math.floor(
-                (brightness / 255) * (chars.length - 1)
-            );
-
-            asciiArt += chars[charIndex];
-        }
-
-        asciiArt += "\n";
-    }
-
-    output.textContent = asciiArt;
-}
+    </header>
 
 
-// Resolution control
-resolutionSlider.addEventListener("input", (e) => {
-    renderLogoToAscii(parseInt(e.target.value, 10));
-});
+    <!-- GLOBE -->
+
+    <section class="globe-container">
+
+        <div class="corner top-left">
+            EARTH / 3D
+        </div>
+
+        <div class="corner top-right" id="direction">
+            EASTWARD ROTATION
+        </div>
+
+        <pre id="globe">
+Loading geographical data...
+        </pre>
+
+        <div class="corner bottom-left">
+            DRAG TO ROTATE
+        </div>
+
+        <div class="corner bottom-right">
+            ASCII ENGINE V3.0
+        </div>
+
+    </section>
 
 
-// Invert colors
-invertBtn.addEventListener("click", () => {
+    <!-- CONTROLS -->
 
-    isInverted = !isInverted;
+    <section class="panel">
 
-    renderLogoToAscii(
-        parseInt(resolutionSlider.value, 10)
-    );
-});
+        <div class="statistics">
+
+            <div class="stat">
+                <span>ROTATION</span>
+                <strong id="angle">000°</strong>
+            </div>
+
+            <div class="stat">
+                <span>STATUS</span>
+                <strong id="status">Loading</strong>
+            </div>
+
+            <div class="stat">
+                <span>MAP SOURCE</span>
+                <strong>Natural Earth</strong>
+            </div>
+
+        </div>
 
 
-// Copy ASCII
-copyBtn.addEventListener("click", async () => {
+        <div class="controls">
 
-    await navigator.clipboard.writeText(output.textContent);
+            <button id="pause" disabled>
+                Pause
+            </button>
 
-    copyBtn.textContent = "Copied!";
+            <button id="reverse" disabled>
+                Reverse
+            </button>
 
-    setTimeout(() => {
-        copyBtn.textContent = "Copy ASCII";
-    }, 1500);
-});
+            <button id="reset" disabled>
+                Reset
+            </button>
+
+            <label class="speed">
+                Speed
+
+                <input
+                    type="range"
+                    id="speed"
+                    min="1"
+                    max="10"
+                    value="4"
+                >
+
+                <span id="speedValue">4</span>
+
+            </label>
+
+            <select id="style">
+
+                <option value="soft">Soft ASCII</option>
+
+                <option value="classic">Classic ASCII</option>
+
+                <option value="dense">Dense ASCII</option>
+
+            </select>
+
+        </div>
+
+    </section>
 
 
-// Initial rendering
-renderLogoToAscii(90);
-  </script>
-</body>
-</html>
+    <!-- COLOUR LEGEND -->
+
+    <div class="legend">
+
+        <div class="legend-item">
+            <span class="dot green"></span>
+            Land
+        </div>
+
+        <div class="legend-item">
+            <span class="dot blue"></span>
+            Oceans
+        </div>
+
+        <div class="legend-item">
+            <span class="dot cyan"></span>
+            Water highlights
+        </div>
+
+        <div class="legend-item">
+            <span class="dot yellow"></span>
+            Highlights
+        </div>
+
+        <div class="legend-item">
+            <span class="dot orange"></span>
+            Warm regions
+        </div>
+
+        <div class="legend-item">
+            <span class="dot purple"></span>
+            Shadows
+        </div>
+
+    </div>
+
+
+    <footer>
+        INTERACTIVE DIGITAL EARTH · BUILT WITH HTML CSS & JAVASCRIPT
+    </footer>
+
+</div>
+
+
+<script>
+
+/* =========================================
+   1. GEOGRAPHICAL DATA
+========================================= */
+
+const GEOJSON_URL =
+"https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master
