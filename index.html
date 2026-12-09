@@ -1,609 +1,342 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#080d18">
-
+<meta name="theme-color" content="#000000">
 <title>Earth | 3D ASCII Visualizer</title>
-
 <style>
-
-/* =================================
-   1. GLOBAL STYLING
-================================= */
-
 :root {
-    --background: #080d18;
-    --panel: #111827;
-    --border: #273449;
-
-    --green: #6A9955;
-    --blue: #569CD6;
-    --cyan: #4FC1FF;
-    --yellow: #DCDCAA;
-    --orange: #CE9178;
-    --purple: #C586C0;
-    --white: #D4D4D4;
+  --black: #000;
+  --panel: #090909;
+  --white: #fff;
+  --muted: #888;
+  --border: #292929;
 }
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
+* { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-    min-height: 100vh;
-    background:
-        radial-gradient(
-            ellipse at center,
-            #142438 0%,
-            #080d18 65%,
-            #03070d 100%
-        );
-
-    color: var(--white);
-    font-family: "Segoe UI", Arial, sans-serif;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    padding: 25px 15px;
+  min-height: 100vh; padding: 28px 16px; background: #000; color: var(--white);
+  font-family: Inter, "Segoe UI", Arial, sans-serif; display: flex;
+  justify-content: center; align-items: center;
 }
-
-
-/* =================================
-   2. MAIN CONTAINER
-================================= */
-
-.container {
-    width: 100%;
-    max-width: 1150px;
-    text-align: center;
-}
-
-.header {
-    margin-bottom: 25px;
-}
-
-.header h1 {
-    font-size: clamp(23px, 4vw, 38px);
-    font-weight: 400;
-    letter-spacing: 7px;
-    color: #D4D4D4;
-}
-
-.header p {
-    margin-top: 10px;
-    color: #858FA3;
-    font-size: 13px;
-    letter-spacing: 2px;
-}
-
-.eyebrow {
-    color: var(--cyan);
-    font-size: 11px;
-    letter-spacing: 4px;
-    margin-bottom: 12px;
-}
-
-
-/* =================================
-   3. GLOBE DISPLAY
-================================= */
-
+.container { width: min(100%, 1150px); text-align: center; }
+.header { margin-bottom: 24px; }
+.eyebrow { color: #aaa; font-size: 10px; letter-spacing: 4px; margin-bottom: 12px; }
+h1 { font-size: clamp(23px, 4vw, 38px); font-weight: 400; letter-spacing: 7px; }
+.header p { margin-top: 10px; color: #888; font-size: 12px; letter-spacing: 2px; }
 .globe-container {
-    position: relative;
-
-    width: 100%;
-    min-height: 490px;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    overflow: hidden;
-
-    border: 1px solid rgba(86, 156, 214, 0.25);
-    border-radius: 18px;
-
-    background:
-        radial-gradient(
-            circle at center,
-            rgba(30, 75, 110, 0.3),
-            transparent 65%
-        ),
-        linear-gradient(
-            145deg,
-            #101e30,
-            #070c15
-        );
-
-    box-shadow:
-        0 0 60px rgba(79, 193, 255, 0.06),
-        inset 0 0 50px rgba(79, 193, 255, 0.04);
+  min-height: 490px; width: 100%; position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, #101010 0%, #050505 42%, #000 76%);
+  border: 1px solid #242424; border-radius: 14px;
 }
-
-/* Atmospheric outline */
-
 .globe-container::before {
-    content: "";
-
-    position: absolute;
-
-    width: min(65vw, 570px);
-    aspect-ratio: 1;
-
-    border-radius: 50%;
-
-    border: 1px solid rgba(79, 193, 255, 0.12);
-
-    box-shadow:
-        0 0 40px rgba(79, 193, 255, 0.08),
-        inset 0 0 40px rgba(79, 193, 255, 0.04);
-
-    pointer-events: none;
+  content: ""; position: absolute; width: min(66vw, 570px); aspect-ratio: 1;
+  border: 1px solid rgba(255,255,255,.09); border-radius: 50%;
+  box-shadow: 0 0 55px rgba(255,255,255,.035), inset 0 0 45px rgba(255,255,255,.025);
+  pointer-events: none;
 }
-
-
-/* =================================
-   4. ASCII GLOBE
-================================= */
-
 #globe {
-    position: relative;
-    z-index: 2;
-
-    font-family: "Courier New", monospace;
-
-    font-size: clamp(7px, 1.15vw, 11px);
-
-    line-height: 1;
-
-    white-space: pre;
-
-    text-align: center;
-
-    user-select: none;
-
-    cursor: grab;
-
-    touch-action: none;
+  position: relative; z-index: 1; color: #fff; font-family: "Courier New", monospace;
+  font-size: clamp(6px, 1.05vw, 10px); line-height: 1.05; white-space: pre;
+  text-align: left; user-select: none; cursor: grab; touch-action: none;
 }
-
-#globe:active {
-    cursor: grabbing;
-}
-
-/* Individual ASCII colours */
-
-.land-bright {
-    color: #DCDCAA;
-    text-shadow: 0 0 8px rgba(220, 220, 170, 0.5);
-}
-
-.land-green {
-    color: #6A9955;
-    text-shadow: 0 0 7px rgba(106, 153, 85, 0.5);
-}
-
-.land-light {
-    color: #B5CEA8;
-}
-
-.land-orange {
-    color: #CE9178;
-    text-shadow: 0 0 7px rgba(206, 145, 120, 0.4);
-}
-
-.land-purple {
-    color: #C586C0;
-}
-
-.ocean {
-    color: #569CD6;
-    text-shadow: 0 0 7px rgba(86, 156, 214, 0.5);
-}
-
-.ocean-light {
-    color: #4FC1FF;
-}
-
-.stars {
-    color: #858FA3;
-}
-
-
-/* =================================
-   5. INFORMATION LABELS
-================================= */
-
-.corner {
-    position: absolute;
-
-    color: #858FA3;
-
-    font-size: 10px;
-
-    letter-spacing: 2px;
-
-    z-index: 3;
-}
-
-.top-left {
-    top: 20px;
-    left: 20px;
-}
-
-.top-right {
-    top: 20px;
-    right: 20px;
-}
-
-.bottom-left {
-    bottom: 20px;
-    left: 20px;
-}
-
-.bottom-right {
-    bottom: 20px;
-    right: 20px;
-}
-
-
-/* =================================
-   6. CONTROL PANEL
-================================= */
-
+#globe:active { cursor: grabbing; }
+.corner { position: absolute; z-index: 2; color: #888; font-size: 9px; letter-spacing: 2px; }
+.top-left { top: 19px; left: 19px; }
+.top-right { top: 19px; right: 19px; }
+.bottom-left { bottom: 19px; left: 19px; }
+.bottom-right { bottom: 19px; right: 19px; }
 .panel {
-    margin-top: 18px;
-
-    padding: 20px;
-
-    border: 1px solid var(--border);
-
-    border-radius: 12px;
-
-    background: rgba(17, 24, 39, 0.9);
-
-    display: flex;
-
-    justify-content: space-between;
-
-    align-items: center;
-
-    gap: 20px;
-
-    flex-wrap: wrap;
+  margin-top: 16px; padding: 18px; border: 1px solid var(--border);
+  border-radius: 10px; background: var(--panel); display: flex;
+  justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap;
 }
-
-.statistics {
-    display: flex;
-    gap: 25px;
-    flex-wrap: wrap;
-}
-
-.stat {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-}
-
-.stat span {
-    color: #858FA3;
-    font-size: 10px;
-    letter-spacing: 2px;
-}
-
-.stat strong {
-    color: #D4D4D4;
-    font-size: 14px;
-    font-weight: 400;
-}
-
-
-/* =================================
-   7. BUTTONS
-================================= */
-
-.controls {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 9px;
-}
-
+.statistics, .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
+.stat { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.stat span { color: #777; font-size: 9px; letter-spacing: 2px; }
+.stat strong { color: #fff; font-size: 13px; font-weight: 400; }
 button, select {
-    padding: 10px 15px;
-
-    border-radius: 6px;
-
-    background: #1B2A41;
-
-    color: #D4D4D4;
-
-    border: 1px solid #35465E;
-
-    font-size: 12px;
-
-    cursor: pointer;
+  padding: 9px 13px; border: 1px solid #444; border-radius: 5px;
+  color: #fff; background: #080808; font-size: 12px; cursor: pointer;
 }
-
-button:hover, select:hover {
-    border-color: var(--cyan);
-    background: #233B56;
-}
-
-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.speed {
-    color: #858FA3;
-
-    font-size: 12px;
-
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-input[type="range"] {
-    width: 85px;
-    accent-color: var(--cyan);
-}
-
-
-/* =================================
-   8. COLOUR LEGEND
-================================= */
-
-.legend {
-    margin-top: 22px;
-
-    display: flex;
-
-    justify-content: center;
-
-    flex-wrap: wrap;
-
-    gap: 20px;
-}
-
-.legend-item {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-
-    color: #858FA3;
-
-    font-size: 11px;
-}
-
-.dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-}
-
-.green { background: #6A9955; }
-.blue { background: #569CD6; }
-.cyan { background: #4FC1FF; }
-.yellow { background: #DCDCAA; }
-.orange { background: #CE9178; }
-.purple { background: #C586C0; }
-
-
-/* =================================
-   9. FOOTER
-================================= */
-
-footer {
-    margin-top: 25px;
-    color: #64748B;
-    font-size: 11px;
-    letter-spacing: 2px;
-}
-
-
-/* =================================
-   10. RESPONSIVE DESIGN
-================================= */
-
+button:hover, select:hover { background: #202020; border-color: #aaa; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.speed { color: #aaa; font-size: 12px; display: flex; align-items: center; gap: 8px; }
+input[type=range] { width: 82px; accent-color: white; }
+.legend { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin-top: 20px; color: #888; font-size: 10px; }
+.legend-item { display: flex; align-items: center; gap: 7px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+.dot.gray { background: #777; }
+footer { margin-top: 23px; color: #666; font-size: 9px; letter-spacing: 2px; }
 @media(max-width: 650px) {
-
-    .globe-container {
-        min-height: 350px;
-    }
-
-    .panel {
-        justify-content: center;
-    }
-
-    .statistics {
-        justify-content: center;
-    }
-
-    .header h1 {
-        letter-spacing: 4px;
-    }
-
-    .corner {
-        font-size: 8px;
-    }
-
+  body { padding: 18px 10px; }
+  .globe-container { min-height: 370px; }
+  .panel { justify-content: center; }
+  .statistics { justify-content: center; }
+  h1 { letter-spacing: 4px; }
+  .corner { font-size: 7px; letter-spacing: 1px; }
 }
-
 </style>
 </head>
-
 <body>
+<main class="container">
+  <header class="header">
+    <div class="eyebrow">DIGITAL PLANETARY SYSTEM</div>
+    <h1>EARTH IN MOTION</h1>
+    <p>REAL GEOGRAPHY · 3D ASCII VISUALIZATION</p>
+  </header>
 
-<div class="container">
+  <section class="globe-container" aria-label="Interactive ASCII globe">
+    <div class="corner top-left">EARTH / 3D</div>
+    <div class="corner top-right" id="direction">EASTWARD ROTATION</div>
+    <pre id="globe">Preparing ASCII engine...</pre>
+    <div class="corner bottom-left">DRAG TO ROTATE</div>
+    <div class="corner bottom-right">ASCII ENGINE V4.0</div>
+  </section>
 
-    <header class="header">
-
-        <div class="eyebrow">
-            DIGITAL PLANETARY SYSTEM
-        </div>
-
-        <h1>EARTH IN MOTION</h1>
-
-        <p>
-            REAL GEOGRAPHY · 3D ASCII VISUALIZATION
-        </p>
-
-    </header>
-
-
-    <!-- GLOBE -->
-
-    <section class="globe-container">
-
-        <div class="corner top-left">
-            EARTH / 3D
-        </div>
-
-        <div class="corner top-right" id="direction">
-            EASTWARD ROTATION
-        </div>
-
-        <pre id="globe">
-Loading geographical data...
-        </pre>
-
-        <div class="corner bottom-left">
-            DRAG TO ROTATE
-        </div>
-
-        <div class="corner bottom-right">
-            ASCII ENGINE V3.0
-        </div>
-
-    </section>
-
-
-    <!-- CONTROLS -->
-
-    <section class="panel">
-
-        <div class="statistics">
-
-            <div class="stat">
-                <span>ROTATION</span>
-                <strong id="angle">000°</strong>
-            </div>
-
-            <div class="stat">
-                <span>STATUS</span>
-                <strong id="status">Loading</strong>
-            </div>
-
-            <div class="stat">
-                <span>MAP SOURCE</span>
-                <strong>Natural Earth</strong>
-            </div>
-
-        </div>
-
-
-        <div class="controls">
-
-            <button id="pause" disabled>
-                Pause
-            </button>
-
-            <button id="reverse" disabled>
-                Reverse
-            </button>
-
-            <button id="reset" disabled>
-                Reset
-            </button>
-
-            <label class="speed">
-                Speed
-
-                <input
-                    type="range"
-                    id="speed"
-                    min="1"
-                    max="10"
-                    value="4"
-                >
-
-                <span id="speedValue">4</span>
-
-            </label>
-
-            <select id="style">
-
-                <option value="soft">Soft ASCII</option>
-
-                <option value="classic">Classic ASCII</option>
-
-                <option value="dense">Dense ASCII</option>
-
-            </select>
-
-        </div>
-
-    </section>
-
-
-    <!-- COLOUR LEGEND -->
-
-    <div class="legend">
-
-        <div class="legend-item">
-            <span class="dot green"></span>
-            Land
-        </div>
-
-        <div class="legend-item">
-            <span class="dot blue"></span>
-            Oceans
-        </div>
-
-        <div class="legend-item">
-            <span class="dot cyan"></span>
-            Water highlights
-        </div>
-
-        <div class="legend-item">
-            <span class="dot yellow"></span>
-            Highlights
-        </div>
-
-        <div class="legend-item">
-            <span class="dot orange"></span>
-            Warm regions
-        </div>
-
-        <div class="legend-item">
-            <span class="dot purple"></span>
-            Shadows
-        </div>
-
+  <section class="panel">
+    <div class="statistics">
+      <div class="stat"><span>ROTATION</span><strong id="angle">000°</strong></div>
+      <div class="stat"><span>STATUS</span><strong id="status">Loading map</strong></div>
+      <div class="stat"><span>MAP SOURCE</span><strong>Natural Earth</strong></div>
     </div>
+    <div class="controls">
+      <button id="pause" disabled>Pause</button>
+      <button id="reverse" disabled>Reverse</button>
+      <button id="reset" disabled>Reset</button>
+      <label class="speed">Speed <input type="range" id="speed" min="1" max="10" value="4"><span id="speedValue">4</span></label>
+      <select id="style" aria-label="ASCII density">
+        <option value="soft">Soft ASCII</option>
+        <option value="classic">Classic ASCII</option>
+        <option value="dense">Dense ASCII</option>
+      </select>
+    </div>
+  </section>
 
-
-    <footer>
-        INTERACTIVE DIGITAL EARTH · BUILT WITH HTML CSS & JAVASCRIPT
-    </footer>
-
-</div>
-
+  <div class="legend">
+    <div class="legend-item"><span class="dot"></span>Land</div>
+    <div class="legend-item"><span class="dot gray"></span>Ocean / atmosphere</div>
+    <div class="legend-item">WHITE ON BLACK</div>
+  </div>
+  <footer>INTERACTIVE DIGITAL EARTH · BUILT WITH HTML, CSS & JAVASCRIPT</footer>
+</main>
 
 <script>
+(() => {
+  "use strict";
 
-/* =========================================
-   1. GEOGRAPHICAL DATA
-========================================= */
+  const GEOJSON_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson";
+  const globe = document.getElementById("globe");
+  const statusEl = document.getElementById("status");
+  const angleEl = document.getElementById("angle");
+  const pauseBtn = document.getElementById("pause");
+  const reverseBtn = document.getElementById("reverse");
+  const resetBtn = document.getElementById("reset");
+  const speedInput = document.getElementById("speed");
+  const speedValue = document.getElementById("speedValue");
+  const styleSelect = document.getElementById("style");
 
-const GEOJSON_URL =
-"https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master
+  const COLS = 100;
+  const ROWS = 45;
+  const RADIUS_X = 43;
+  const RADIUS_Y = 20;
+  const SHADES = {
+    soft:    { land: " .:-=+*#%@", ocean: " .", stars: "·" },
+    classic: { land: ".:-=+*#%@", ocean: ".", stars: "." },
+    dense:   { land: " .,:;irsXA253hMHGS#9B&@", ocean: " .", stars: "·" }
+  };
+
+  let landPolygons = [];
+  let rotation = -18;
+  let direction = 1;
+  let running = true;
+  let animationId = null;
+  let lastFrame = 0;
+  let dragging = false;
+  let lastPointerX = 0;
+  let lastRender = 0;
+
+  function pointInRing(lon, lat, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1];
+      const xj = ring[j][0], yj = ring[j][1];
+      const crosses = ((yi > lat) !== (yj > lat)) &&
+        (lon < ((xj - xi) * (lat - yi)) / ((yj - yi) || 1e-12) + xi);
+      if (crosses) inside = !inside;
+    }
+    return inside;
+  }
+
+  function pointOnLand(lon, lat) {
+    for (const polygon of landPolygons) {
+      const [outer, ...holes] = polygon;
+      if (!outer || !pointInRing(lon, lat, outer)) continue;
+      let inHole = false;
+      for (const hole of holes) {
+        if (pointInRing(lon, lat, hole)) { inHole = true; break; }
+      }
+      if (!inHole) return true;
+    }
+    return false;
+  }
+
+  function getLandPolygons(geojson) {
+    const polygons = [];
+    for (const feature of (geojson.features || [])) {
+      const geometry = feature.geometry;
+      if (!geometry) continue;
+      if (geometry.type === "Polygon") polygons.push(geometry.coordinates);
+      if (geometry.type === "MultiPolygon") polygons.push(...geometry.coordinates);
+    }
+    return polygons;
+  }
+
+  function render() {
+    const palette = SHADES[styleSelect.value] || SHADES.soft;
+    const landChars = palette.land;
+    const lines = [];
+
+    for (let y = 0; y < ROWS; y++) {
+      let line = "";
+      for (let x = 0; x < COLS; x++) {
+        const nx = (x - (COLS - 1) / 2) / RADIUS_X;
+        const ny = ((ROWS - 1) / 2 - y) / RADIUS_Y;
+        const r2 = nx * nx + ny * ny;
+
+        if (r2 > 1) {
+          // Sparse stars outside the globe add depth without distracting from the map.
+          const star = ((x * 17 + y * 31) % 97 === 0);
+          line += star ? palette.stars : " ";
+          continue;
+        }
+
+        const nz = Math.sqrt(Math.max(0, 1 - r2));
+        const lat = Math.asin(ny) * 180 / Math.PI;
+        const visibleLon = Math.atan2(nx, nz) * 180 / Math.PI;
+        let lon = visibleLon + rotation;
+        lon = ((lon + 540) % 360) - 180;
+
+        const land = pointOnLand(lon, lat);
+        // Directional lighting gives the sphere a rounded 3D appearance.
+        const light = Math.max(0, (nx * -0.35) + (ny * 0.45) + (nz * 0.82));
+        const edge = nz;
+
+        if (land) {
+          const shadeIndex = Math.min(landChars.length - 1,
+            Math.max(0, Math.floor(light * (landChars.length - 1))));
+          line += landChars[shadeIndex];
+        } else if (edge < 0.22) {
+          line += "·";
+        } else {
+          line += light > 0.72 && ((x + y) % 4 === 0) ? "." : " ";
+        }
+      }
+      lines.push(line.replace(/\s+$/, ""));
+    }
+
+    globe.textContent = lines.join("\n");
+    angleEl.textContent = `${Math.round((rotation % 360 + 360) % 360).toString().padStart(3, "0")}°`;
+  }
+
+  function frame(timestamp) {
+    if (!running) return;
+    if (timestamp - lastFrame > 55) {
+      const elapsed = lastFrame ? Math.min(timestamp - lastFrame, 100) : 55;
+      rotation += direction * Number(speedInput.value) * elapsed * 0.0015;
+      if (rotation > 180) rotation -= 360;
+      if (rotation < -180) rotation += 360;
+      render();
+      lastFrame = timestamp;
+    }
+    animationId = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    if (animationId) cancelAnimationFrame(animationId);
+    running = true;
+    pauseBtn.textContent = "Pause";
+    lastFrame = 0;
+    animationId = requestAnimationFrame(frame);
+  }
+
+  pauseBtn.addEventListener("click", () => {
+    running = !running;
+    if (running) start();
+    else {
+      if (animationId) cancelAnimationFrame(animationId);
+      pauseBtn.textContent = "Resume";
+      statusEl.textContent = "Paused";
+    }
+  });
+
+  reverseBtn.addEventListener("click", () => {
+    direction *= -1;
+    document.getElementById("direction").textContent =
+      direction > 0 ? "EASTWARD ROTATION" : "WESTWARD ROTATION";
+  });
+
+  resetBtn.addEventListener("click", () => {
+    rotation = -18;
+    render();
+  });
+
+  speedInput.addEventListener("input", () => {
+    speedValue.textContent = speedInput.value;
+  });
+
+  styleSelect.addEventListener("change", render);
+
+  globe.addEventListener("pointerdown", event => {
+    dragging = true;
+    lastPointerX = event.clientX;
+    globe.setPointerCapture(event.pointerId);
+  });
+
+  globe.addEventListener("pointermove", event => {
+    if (!dragging) return;
+    const delta = event.clientX - lastPointerX;
+    rotation += delta * 0.45;
+    rotation = ((rotation + 180) % 360 + 360) % 360 - 180;
+    lastPointerX = event.clientX;
+    render();
+  });
+
+  function stopDragging() { dragging = false; }
+  globe.addEventListener("pointerup", stopDragging);
+  globe.addEventListener("pointercancel", stopDragging);
+  globe.addEventListener("lostpointercapture", stopDragging);
+
+  async function init() {
+    try {
+      statusEl.textContent = "Loading map";
+      const response = await fetch(GEOJSON_URL);
+      if (!response.ok) throw new Error(`Map request failed (${response.status})`);
+      const data = await response.json();
+      landPolygons = getLandPolygons(data);
+      if (!landPolygons.length) throw new Error("The map data contained no land polygons.");
+
+      render();
+      statusEl.textContent = "Online";
+      pauseBtn.disabled = false;
+      reverseBtn.disabled = false;
+      resetBtn.disabled = false;
+      start();
+    } catch (error) {
+      console.error("ASCII globe error:", error);
+      statusEl.textContent = "Map unavailable";
+      globe.textContent =
+        "COULD NOT LOAD MAP DATA\n\n" +
+        "Check your internet connection,\n" +
+        "then reload this page.\n\n" +
+        "If opened as a local file, try\n" +
+        "running it with VS Code Live Server.";
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
