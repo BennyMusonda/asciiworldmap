@@ -1,1355 +1,299 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-
-<title>Earth — ASCII 3D Experience</title>
-
+<title>Earth in motion</title>
+<meta name="claude:search" content="An interactive rotating globe drawn entirely in ASCII characters. Drag to spin and tilt it, change speed, direction and character style. White on black, with coastlines, a latitude and longitude grid, and a starfield. Similar to a terminal-style spinning Earth.">
 <style>
 :root {
-    --black: #000;
-    --panel: #090909;
-    --white: #fff;
-    --muted: #777;
-    --border: #292929;
-}
-
-* {
-    margin: 0;
-    padding: 0;
+    color-scheme: dark;
+    --bg: #000;
+    --panel: #0a0a0a;
+    --fg: #f2f2f2;
+    --muted: #8a8a8a;
+    --line: #2a2a2a;
     box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body {
     min-height: 100vh;
-    padding: 25px 16px;
-    background: var(--black);
-    color: var(--white);
-    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    padding: 24px 16px;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Helvetica Neue", Arial, system-ui, sans-serif;
     display: flex;
     justify-content: center;
-    align-items: center;
 }
+.container { width: min(100%, 1100px); text-align: center; }
+h1 { font-size: clamp(26px, 4.5vw, 44px); font-weight: 300; letter-spacing: .12em; }
+.sub { margin: 10px 0 22px; color: var(--muted); font-size: 14px; }
 
-.container {
-    width: min(100%, 1200px);
-    text-align: center;
-}
-
-.header {
-    margin-bottom: 22px;
-}
-
-.eyebrow {
-    color: #888;
-    font-size: 10px;
-    letter-spacing: 5px;
-    margin-bottom: 12px;
-}
-
-h1 {
-    font-size: clamp(24px, 4vw, 42px);
-    font-weight: 300;
-    letter-spacing: 8px;
-}
-
-.header p {
-    margin-top: 12px;
-    color: #888;
-    font-size: 11px;
-    letter-spacing: 3px;
-}
-
-.globe-container {
-    min-height: 520px;
-    width: 100%;
+.stage {
     position: relative;
-    overflow: hidden;
     display: flex;
-    align-items: center;
     justify-content: center;
-
-    background:
-        radial-gradient(
-            ellipse at center,
-            #151515 0%,
-            #080808 42%,
-            #000 78%
-        );
-
-    border: 1px solid #252525;
+    align-items: center;
+    padding: 28px 8px;
+    border: 1px solid var(--line);
     border-radius: 14px;
+    background: radial-gradient(ellipse at center, #171717 0%, #090909 45%, #000 78%);
+    overflow: hidden;
 }
-
-.globe-container::before {
-    content: "";
-    position: absolute;
-    width: min(70vw, 570px);
-    aspect-ratio: 1;
-    border: 1px solid rgba(255,255,255,.08);
-    border-radius: 50%;
-    box-shadow:
-        0 0 70px rgba(255,255,255,.035),
-        inset 0 0 65px rgba(255,255,255,.025);
-    pointer-events: none;
-}
-
-.globe-container::after {
-    content: "";
-    position: absolute;
-    width: min(62vw, 510px);
-    aspect-ratio: 1;
-    border: 1px dashed rgba(255,255,255,.055);
-    border-radius: 50%;
-    pointer-events: none;
-}
-
 #globe {
-    position: relative;
-    z-index: 1;
-
-    color: #fff;
-    font-family: "Courier New", monospace;
-    font-size: clamp(6px, 1.05vw, 10px);
-    line-height: 1.05;
-
+    font-family: "Courier New", Courier, monospace;
+    font-size: clamp(5px, calc((100vw - 56px) / 60), 10px);
+    line-height: 1.2;
     white-space: pre;
     text-align: left;
+    color: #fff;
+    text-shadow: 0 0 4px rgba(255,255,255,.3);
     user-select: none;
     cursor: grab;
     touch-action: none;
-
-    text-shadow:
-        0 0 3px rgba(255,255,255,.35);
+    border-radius: 8px;
 }
-
-#globe:active {
-    cursor: grabbing;
-}
-
-.corner {
-    position: absolute;
-    z-index: 2;
-    color: #777;
-    font-size: 9px;
-    letter-spacing: 2px;
-    pointer-events: none;
-}
-
-.top-left {
-    top: 20px;
-    left: 20px;
-}
-
-.top-right {
-    top: 20px;
-    right: 20px;
-}
-
-.bottom-left {
-    bottom: 20px;
-    left: 20px;
-}
-
-.bottom-right {
-    bottom: 20px;
-    right: 20px;
-}
+#globe:active { cursor: grabbing; }
+.hint { position: absolute; bottom: 12px; left: 16px; color: var(--muted); font-size: 12px; pointer-events: none; }
+.dir { position: absolute; top: 12px; right: 16px; color: var(--muted); font-size: 12px; pointer-events: none; }
 
 .panel {
-    margin-top: 16px;
-    padding: 19px;
-    border: 1px solid var(--border);
+    margin-top: 14px;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
     border-radius: 10px;
     background: var(--panel);
-
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 20px;
+    gap: 18px;
     flex-wrap: wrap;
 }
-
-.statistics,
-.controls {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 20px;
-}
-
-.stat {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    text-align: left;
-}
-
-.stat span {
-    color: #777;
-    font-size: 9px;
-    letter-spacing: 2px;
-}
-
-.stat strong {
-    color: #fff;
-    font-size: 13px;
-    font-weight: 400;
-}
+.stats, .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; }
+.stat { display: flex; flex-direction: column; gap: 5px; text-align: left; }
+.stat span { color: var(--muted); font-size: 12px; }
+.stat strong { font-size: 14px; font-weight: 400; font-variant-numeric: tabular-nums; min-width: 8ch; }
 
 button, select {
-    padding: 10px 15px;
-    border: 1px solid #444;
-    border-radius: 5px;
-    color: white;
-    background: #080808;
-    font-size: 12px;
+    padding: 9px 14px;
+    border: 1px solid #484848;
+    border-radius: 6px;
+    color: var(--fg);
+    background: #0d0d0d;
+    font: inherit;
+    font-size: 13px;
     cursor: pointer;
-    transition: .25s;
+    transition: background .2s, border-color .2s;
 }
-
-button:hover, select:hover {
-    background: #222;
-    border-color: white;
-}
-
-button:focus-visible,
-select:focus-visible,
-input:focus-visible {
-    outline: 2px solid white;
+button:hover, select:hover { background: #1f1f1f; border-color: #fff; }
+button:focus-visible, select:focus-visible, input:focus-visible, #globe:focus-visible {
+    outline: 2px solid #fff;
     outline-offset: 3px;
 }
+.speed { display: flex; align-items: center; gap: 8px; color: #b0b0b0; font-size: 13px; }
+input[type=range] { width: 90px; accent-color: #fff; cursor: pointer; }
 
-button:disabled {
-    opacity: .4;
-    cursor: not-allowed;
-}
+.legend { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; margin-top: 18px; color: var(--muted); font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+.legend i.sea { background: #666; }
+.legend i.air { background: #222; border: 1px solid #777; }
+.credit { margin-top: 20px; color: #666; font-size: 12px; }
 
-.speed {
-    color: #aaa;
-    font-size: 12px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-input[type=range] {
-    width: 85px;
-    accent-color: white;
-    cursor: pointer;
-}
-
-.legend {
-    display: flex;
-    justify-content: center;
-    gap: 22px;
-    flex-wrap: wrap;
-    margin-top: 22px;
-    color: #888;
-    font-size: 10px;
-}
-
-.legend-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: white;
-}
-
-.dot.gray {
-    background: #666;
-}
-
-.dot.dark {
-    background: #333;
-    border: 1px solid #777;
-}
-
-footer {
-    margin-top: 24px;
-    color: #555;
-    font-size: 9px;
-    letter-spacing: 2px;
-}
-
-@media(max-width: 700px) {
-
-    body {
-        padding: 18px 9px;
-    }
-
-    .globe-container {
-        min-height: 400px;
-    }
-
-    .panel {
-        justify-content: center;
-    }
-
-    .statistics {
-        justify-content: center;
-        width: 100%;
-    }
-
-    .controls {
-        justify-content: center;
-    }
-
-    h1 {
-        letter-spacing: 4px;
-    }
-
-    .corner {
-        font-size: 7px;
-        letter-spacing: 1px;
-    }
-
-    .globe-container::before {
-        width: 85vw;
-    }
+@media (max-width: 700px) {
+    body { padding: 16px 8px; }
+    .stage { padding: 20px 0; }
+    .panel, .stats, .controls { justify-content: center; }
+    .stats { width: 100%; }
 }
 </style>
 </head>
-
 <body>
-
 <main class="container">
+    <h1>Earth in motion</h1>
+    <p class="sub">A spinning globe made of text. Drag it to turn and tilt.</p>
 
-    <header class="header">
-
-        <div class="eyebrow">
-            DIGITAL PLANETARY SYSTEM
-        </div>
-
-        <h1>EARTH IN MOTION</h1>
-
-        <p>
-            A THREE-DIMENSIONAL ASCII EXPERIENCE
-        </p>
-
-    </header>
-
-
-    <section class="globe-container">
-
-        <div class="corner top-left">
-            EARTH / 3D
-        </div>
-
-        <div class="corner top-right" id="direction">
-            EASTWARD ROTATION
-        </div>
-
-        <pre id="globe">INITIALIZING EARTH ENGINE...</pre>
-
-        <div class="corner bottom-left">
-            DRAG TO ROTATE
-        </div>
-
-        <div class="corner bottom-right">
-            ASCII ENGINE V5.0
-        </div>
-
+    <section class="stage">
+        <div class="dir" id="direction">Rotating east</div>
+        <pre id="globe" tabindex="0" role="img" aria-label="Rotating ASCII globe of the Earth. Use arrow keys to turn and tilt, space to pause.">Loading Earth…</pre>
+        <div class="hint">Drag, or use arrow keys</div>
     </section>
-
 
     <section class="panel">
-
-        <div class="statistics">
-
-            <div class="stat">
-                <span>ROTATION</span>
-                <strong id="angle">000°</strong>
-            </div>
-
-            <div class="stat">
-                <span>STATUS</span>
-                <strong id="status">Initializing</strong>
-            </div>
-
-            <div class="stat">
-                <span>MAP SOURCE</span>
-                <strong>Natural Earth</strong>
-            </div>
-
-            <div class="stat">
-                <span>RENDER MODE</span>
-                <strong>3D SPHERICAL</strong>
-            </div>
-
+        <div class="stats">
+            <div class="stat"><span>View</span><strong id="view">–</strong></div>
+            <div class="stat"><span>Status</span><strong id="status">Rotating</strong></div>
         </div>
-
-
         <div class="controls">
-
-            <button id="pause" disabled>
-                Pause
-            </button>
-
-            <button id="reverse" disabled>
-                Reverse
-            </button>
-
-            <button id="reset" disabled>
-                Reset
-            </button>
-
-            <label class="speed">
-                Speed
-
-                <input
-                    type="range"
-                    id="speed"
-                    min="1"
-                    max="10"
-                    value="4"
-                >
-
+            <button id="pause" type="button">Pause</button>
+            <button id="reverse" type="button">Reverse</button>
+            <button id="reset" type="button">Reset</button>
+            <label class="speed">Speed
+                <input type="range" id="speed" min="1" max="10" value="4">
                 <span id="speedValue">4</span>
             </label>
-
-            <select id="style" aria-label="ASCII style">
-
-                <option value="soft">
-                    Soft ASCII
-                </option>
-
-                <option value="classic">
-                    Classic ASCII
-                </option>
-
-                <option value="dense">
-                    Dense ASCII
-                </option>
-
-                <option value="matrix">
-                    Matrix ASCII
-                </option>
-
+            <select id="style" aria-label="Character style">
+                <option value="soft">Soft</option>
+                <option value="classic">Classic</option>
+                <option value="dense">Dense</option>
+                <option value="matrix">Matrix</option>
             </select>
-
         </div>
-
     </section>
 
-
     <div class="legend">
-
-        <div class="legend-item">
-            <span class="dot"></span>
-            Land
-        </div>
-
-        <div class="legend-item">
-            <span class="dot gray"></span>
-            Ocean
-        </div>
-
-        <div class="legend-item">
-            <span class="dot dark"></span>
-            Atmosphere
-        </div>
-
-        <div class="legend-item">
-            WHITE ON BLACK
-        </div>
-
+        <span><i></i>Land and coastlines</span>
+        <span><i class="sea"></i>Ocean grid</span>
+        <span><i class="air"></i>Atmosphere</span>
     </div>
-
-
-    <footer>
-        INTERACTIVE DIGITAL EARTH · HTML · CSS · JAVASCRIPT
-    </footer>
-
+    <p class="credit">Land outlines from Natural Earth, embedded in the page.</p>
 </main>
 
-
 <script>
-
 (() => {
-
 "use strict";
 
+// Land mask: 360 x 180 bits (1 degree cells), packed row by row from 90N, 180W.
+const LAND = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADf//8AAf///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////D//////n/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/gf/x////////wAAAAAbgAAB4AAAAAAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAf//8A///////+AAAAB/ngAAAAAAAAAAH8AAAAAAAAAAAAAAAAAAAAAAAAcH3Hv/5////////8AAAAA/gAAAAAAAAAAAAD4AAAAAAAAAAAAAAAAAAAAAAcIAAQP/AH///////+AAAAAPCAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAADwDAc+f+AP///////4AAAAAAAAAAAAAB4AAAAB/8AAAAAAAAAAAAAAAAAAAAAH9wc374AAAf/////8AAAAAAAAAAAAH4AAAA////AAAB/gAAAAAAAAAAAAAAAAwAAA/QAAAH/////8AAAAAAAAAAAAOAAAAP///wAAAAAAAAAAAAAAAAAAAAP8AYe+c3AAAD/////4AAAAAAAAAAAA4AAAH////++HgAOAAAAAAAAAAAAAAAfv+4+w/4gAAB/////wAAAAAAAAAAADwAHgH///////4AfgAAAAAgAAAAAAAAPf/4O4//9AAB/////wAAAAAAAAAAADwAPb////////4m//gAAAAAAAf+AAAAAA/+A8f//4AB////8gAAAAAAA/gAAAAAfv/////////////8AAAAAB///+H//H/+PeDwf+AA3////AAAAAAA//4AAAA8fv///////////////P8gAf////////A4CPz4H8AAP///wAAAAAAD///wADH/n3/////////////////8AD////////////34Z/wA///4AAAAAAAP///+M////n/////////////////+4E/////////////gD/8Af//gAAAAAAAf//5+P////f/////////////////fw/////////////6AD8YAf/wAAf8AAAA/8f+D///////////////////////AgEf///////////zw7/AAP/gAAP4AAAB/4/+f//////////////////////8AMAf//////////+DIA/gAH/gAAAAAAAH/z/////////////////////////+AAH///////////8AwgOAAD+AAAAAAAA//H/////////////////////////6AAP///////////wAA/AAAB+AAAAAAAB/+H//////////////////////nP+AAAH//z////////wAA/wAAAOAAAAAAAB//D/////////////////////+A/4AAAA/zAD///////gAA/4wAAAAAAAAAAB//Ab///////////////////+eDgAAAAABwAA///////4AA/94AAAAAAAAAYA5+A///////////////////4AAHAAAAAADcAAD//////4AAf/8AAAAAAAAA8AC+C///////////////////wAAfgAAAAAMAAAA///////wAf/8AAAAAAAAA4AO8H///////////////////AAA/gAAAABgAAAA///////8A///AAAAAAAAA8ANwH//////////////////8AAB/AAAAAEAAAAAf///////z///4AAAAAAAHOAEDv//////////////////+AAA+AAAAAAAAAABH///////x///8AAAAAAAHHAf/////////////////////6AA8AAAAAAAAAAAD///////x///8AAAAAAAGPz//////////////////////6AAwAAAAAAAAAAAD///////9///6AAAAAAAAPj//////////////////////6AAQAAAAAAAAAAAC///////////MAAAAAAAAYf//////////////////////7AAAAAAAAAAAAAABv////////+MNAAAAAAAAD///////////////////////zAAAAAAAAAAAAAAAH////////7gfgAAAAAAAf///////////////////////yAAAAAAAAAAAAAAAL/////////gCgAAAAAAAH///////////////////////iAAAAAAAAAAAAAAAP/////////pAAAAAAAAAD/////uP/x//////////////DAAAAAAAAAAAAAAAP/////////+AAAAAAAAAB//v//Gf/B/////////////+AAAAAAAAAAAAAAAAP////////8wAAAAAAAAAB//H/+AP+P/////////////8CAAAAAAAAAAAAAAAP////////wAAAAAAAAADj/jz/8AD/H/////////////4HgAAAAAAAAAAAAAAP////////gAAAAAAAAAH/4Bw/8AA/B////////////+APAAAAAAAAAAAAAAAP////////gAAAAAAAAAH/wA8f8Ph/g////////////8AAAAAAAAAAAAAAAAAP///////8AAAAAAAAAAH/gMHfJ///x///////////v4AMAAAAAAAAAAAAAAAP///////8AAAAAAAAAAH/AMCOP///h//////////+JwAMAAAAAAAAAAAAAAAH///////4AAAAAAAAAAH/AAAHH///g//////////8BwAIAAAAAAAAAAAAAAAH///////wAAAAAAAAAAH+AAYGH///w//////////+w4A4AAAAAAAAAAAAAAAD///////wAAAAAAAAAAAgf+ACBs//////////////g4D4AAAAAAAAAAAAAAAB///////wAAAAAAAAAAAj/+AAAA//////////////AYf4AAAAAAAAAAAAAAAA///////gAAAAAAAAAAB//8AAAA//////////////Ah2AAAAAAAAAAAAAAAAAP/////+AAAAAAAAAAAD//+AAAB//////////////gDwAAAAAAAAAAAAAAAAAH/////8AAAAAAAAAAAH///4GAB//////////////gDAAAAAAAAAAAAAAAAAAG/////4AAAAAAAAAAAP///8P4h//////////////wCAAAAAAAAAAAAAAAAAACf////4AAAAAAAAAAAP////v////////////////gAAAAAAAAAAAAAAAAAAABP//hgYAAAAAAAAAAAP//////3//P///////////wAAAAAAAAAAAAAAAAAAAAv//AAYAAAAAAAAAAAf//////9//H///////////wAAAAAAAAAAAAAAAAAAAB3/+AAcAAAAAAAAAAB///////4//h///////////gAAAAAAAAAAAAAAAAAAAAR/+AANAAAAAAAAAAD///////8//wH//////////AAAAAAAAAAAAAAAAAAAAAJ/+AAEAAAAAAAAAAH///////+f/0B/////////+AAAAAAAAAAAAAAAAAAAAAI/8AAAAAAAAAAAAAH///////+f/44Af///////+QAAAAAAAAAAAAAAAAAAAAAf8AAAAAAAAAAAAAP////////H//+AP///////4gAAAAAAAAAAAAAAAAAAAAAP8AAuAAAAAAAAAAP////////H///AD///v///ggAAAAAAAAAAAAAAAAAAAAAH+AABgAAAAAAAAAf////////n//+AD//4P//YAAAAAAAAAAAAAAAAAAAAAAAP+A4AYAAAAAAAAAP////////j//+AAf/4H/+AAAAAAAAAAAAAAAAgAAAAAAAH/B4ABwAAAAAAAAP////////h//8AAf/gD/8YAAAAAAAAAAAAAAAAAAAAAAAD/nwAD9AAAAAAAAP////////x//4AAf/AD/8QAAAAAAAAAAAAAAAAAAAAAAAAf/wAAAAAAAAAAAP////////4//gAAf+AD/+AAwAAAAAAAAAAAAAAAAAAAAAAH/wAAAAAAAAAAAf////////4f+AAAf8AD//AAwAAAAAAAAAAAAAAAAAAAAAAAH/AAAAAAAAAAAf////////8f8AAAPwAAP/gAwAAAAAAAAAAAAAAAAAAAAAAAD/gAAAAAAAAAAf////////+fgAAAPwAAP/gAwAAAAAAAAAAAAAAAAAAAAAAAA/AAAAAAAAAAAf/////////eAAAAHwAAP/gAMAAAAAAAAAAAAAAAAAAAAAAAAHgAAAAAAAAAAf/////////gAAAAHwAAM/gACAAAAAAAAAAAAAAAAAAAAAAAADABAAAAAAAAAP/////////gYAAADwAAEfgAJAAAAAAAAAAAAAAAAAAAAAAAADgPfKAAAAAAAH/////////34AAADwAAIOABAAAAAAAAAAAAAAAAAAAAAAAAAAyPf+AAAAAAAD//////////4AAADoAAIEACBAAAAAAAAAAAAAAAAAAAAAAAAA8///AAAAAAAB//////////wAAABIAAMAAAFAAAAAAAAAAAAAAAAAAAAAAAAAE///gAAAAAAB//////////wAAAAMAAEAAALgAAAAAAAAAAAAAAAAAAAAAAAAAf//wAAAAAAAf/////////gAAAAMAADAAMCAAAAAAAAAAAAAAAAAAAAAAAAAA////gAAAAAAP/B///////gAAAAAAADgAOAAAAAAAAAAAAAAAAAAAAAAAAAAAf///wAAAAAACAA///////AAAAAAAAxgA+AAAAAAAAAAAAAAAAAAAAAAAAAAAf///4AAAAAAAAAD/////+AAAAAAAAZgB4AAAAAAAAAAAAAAAAAAAAAAAAAAB////4AAAAAAAAAD/////8AAAAAAAAMwH8AAAAAAAAAAAAAAAAAAAAAAAAAAB////8AAAAAAAAAH/////4AAAAAAAAHQf8AIAAAAAAAAAAAAAAAAAAAAAAAAD////8AAAAAAAAAH/////gAAAAAAAAHgf88IAAAAAAAAAAAAAAAAAAAAAAAAD////+AAAAAAAAAH/////AAAAAAAAADwf8AAgAAAAAAAAAAAAAAAAAAAAAAAH/////4AAAAAAAAH/////AAAAAAAAABwP5wBwAAAAAAAAAAAAAAAAAAAAAAAH/////6AAAAAAAAD////+AAAAAAAAAB8P5wATwAAAAAAAAAAAAAAAAAAAAAAD//////4AAAAAAAB////8AAAAAAAAAA8AxQif+AAAAAAAAAAAAAAAAAAAAAAH//////8AAAAAAAB////4AAAAAAAAAAcAAIAD/gAAAAAAAAAAAAAAAAAAAAAH///////gAAAAAAA////4AAAAAAAAAAMAAIAI/ywAAAAAAAAAAAAAAAAAAAAH///////gAAAAAAA////4AAAAAAAAAADgAAAI/8BAAAAAAAAAAAAAAAAAAAAD///////gAAAAAAAf///4AAAAAAAAAAB+AAAA/4AIAAAAAAAAAAAAAAAAAAAB///////gAAAAAAAf///4AAAAAAAAAAAAmogAOMAAAAAAAAAAAAAAAAAAAAAB///////AAAAAAAAf///8AAAAAAAAAAAABCAAAGADAAAAAAAAAAAAAAAAAAAA///////AAAAAAAAf///8AAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAf/////+AAAAAAAAP///8AAAAAAAAAAAAAAAgCAAAAAAAAAAAAAAAAAAAAAAAf/////8AAAAAAAAf///+AQAAAAAAAAAAAAB+CAAAAAAAAAAAAAAAAAAAAAAAP/////4AAAAAAAAf///+AQAAAAAAAAAAAAD8DAAAAAAAAAAAAAAAAAAAAAAAP/////4AAAAAAAA////+AwAAAAAAAAAAAA38DgAAAAAAAAAAAAAAAAAAAAAAH/////4AAAAAAAA////8BwAAAAAAAAAAAD/8DgAAAAAAAAAAAAAAAAAAAAAAB/////4AAAAAAAA////8PwAAAAAAAAAAAD//HwAABABAAAAAAAAAAAAAAAAAAf////4AAAAAAAA////wPgAAAAAAAAAAAP//3wAAAACAAAAAAAAAAAAAAAAAAP////wAAAAAAAA////APgAAAAAAAAAAAP///wAAAAAAAAAAAAAAAAAAAAAAAP////wAAAAAAAAf//+APgAAAAAAAAAAAf///4AAAAAAAAAAAAAAAAAAAAAAAP////wAAAAAAAAf//+APgAAAAAAAAAAD////+AAIAAAAAAAAAAAAAAAAAAAAP////gAAAAAAAAP//+AfAAAAAAAAAAAf////+AAEAAAAAAAAAAAAAAAAAAAAP////AAAAAAAAAP///AfAAAAAAAAAAA//////AAAAAAAAAAAAAAAAAAAAAAAP///4AAAAAAAAAP//+APAAAAAAAAAAA//////gAAAAAAAAAAAAAAAAAAAAAAf///gAAAAAAAAAH//+AOAAAAAAAAAAB//////wAAAAAAAAAAAAAAAAAAAAAAf///AAAAAAAAAAH//4AEAAAAAAAAAAA//////4AAAAAAAAAAAAAAAAAAAAAAf//+AAAAAAAAAAH//4AAAAAAAAAAAAB//////4AAAAAAAAAAAAAAAAAAAAAAf//+AAAAAAAAAAH//4AAAAAAAAAAAAA//////4AAAAAAAAAAAAAAAAAAAAAAf//+AAAAAAAAAAD//wAAAAAAAAAAAAAf/////8AAAAAAAAAAAAAAAAAAAAAAf//8AAAAAAAAAAB//gAAAAAAAAAAAAAf/////4AAAAAAAAAAAAAAAAAAAAAA///8AAAAAAAAAAB//gAAAAAAAAAAAAAf/////4AAAAAAAAAAAAAAAAAAAAAA///4AAAAAAAAAAA//AAAAAAAAAAAAAAP/////4AAAAAAAAAAAAAAAAAAAAAAf//wAAAAAAAAAAA/+AAAAAAAAAAAAAAP/AP//wAAAAAAAAAAAAAAAAAAAAAA///gAAAAAAAAAAA/4AAAAAAAAAAAAAAf8AG//gAAAAAAAAAAAAAAAAAAAAAA//3AAAAAAAAAAAAYAAAAAAAAAAAAAAAOAAF//gAAAAAAAAAAAAAAAAAAAAAB//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//AAABAAAAAAAAAAAAAAAAAAB//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/AAAAgAAAAAAAAAAAAAAAAAD//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/AAAAQAAAAAAAAAAAAAAAAAB//gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABYAAAAcAAAAAAAAAAAAAAAAAB/8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAD/8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAD/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAADQAAAAAAAAAAAAAAAAAD/4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAHAAAAAAAAAAAAAAAAAAB/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAOAAAAAAAAAAAAAAAAAAD/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAH+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4AAAAAAAAAAAAAAAAAAH+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAH/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAABwAAAAAAAAAAAAAAAAAAH4AAAAAAB4HgAD8AAAAAAAAAAAAAAAAAAAAAAAAADgAAAAAAAAAAAAAAAAAA//AAAD//////////wAAAAAAAAAAAAAAAAAAAAAAADgAAAAAAAAAAAAAAAAAf///4Af///////////AAAAAAAAAAAAAAAAAAAAAAAz4AAAAAAAAAAAAAAAPz////8B/////////////wAAAAAAAAAAAAAAAAAAAAA78AAAAAAAAAAA8/8///////wf/////////////+AAAAAAAAAAAAAAAAAAAAH9+AAAAAAAAZ////////////w////////////////4AAAAAAAAAAAAAAAAAAAB+AAAAAAAB//////////////////////////////4AAAAAAAAABmAAB8f+HB/+AAAAAAAP//////////////////////////////gAAAAAAAAP/c/oAf/////4AAAAAAAP/////////////////////////////8AAAAAAAD/////////////gAAAAAAB//////////////////////////////wAAAAAAAD////////////wAAAAAAP///////////////////////////////wAAAAAD/////////////4AAAAAAD////////////////////////////////wAAAADh/////////////AAAAB8A/////////////////////////////////+AAAAA4Af///////////gAAAH+AA///////////////////////////////+AAAAAAAAH///////////+A/A/wAA///////////////////////////////8AAAAAAAf//////////////gAAAf////////////////////////////////+AAAAAAAH///////////////h////////////////////////////////////wAAAAAAP/////////////////////////////////////////////////////gA+/gAAH/////////////////////////////////////////////////////8/////v//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////";
 
-// ==========================================
-// 1. CONFIGURATION
-// ==========================================
+const W = 360, H = 180;
+const COLS = 100, ROWS = 46, RX = 44, RY = 22;   // cell ratio 2:1 matches 0.6em x 1.2em glyphs
+const RAD = 180 / Math.PI;
+const START = { lon: 15, tilt: 15 };
 
-const GEOJSON_URL =
-"https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson";
-
-const globe = document.getElementById("globe");
-
-const statusEl = document.getElementById("status");
-const angleEl = document.getElementById("angle");
-
-const pauseBtn = document.getElementById("pause");
-const reverseBtn = document.getElementById("reverse");
-const resetBtn = document.getElementById("reset");
-
-const speedInput = document.getElementById("speed");
-const speedValue = document.getElementById("speedValue");
-
-const styleSelect = document.getElementById("style");
-
-const COLS = 100;
-const ROWS = 45;
-
-const RADIUS_X = 43;
-const RADIUS_Y = 20;
-
-const MAP_WIDTH = 360;
-const MAP_HEIGHT = 180;
-
-const SHADES = {
-
-    soft: {
-        land: " .:-=+*#%@",
-        ocean: "  .",
-        atmosphere: "·"
-    },
-
-    classic: {
-        land: ".:-=+*#%@",
-        ocean: " .",
-        atmosphere: "."
-    },
-
-    dense: {
-        land: " .,:;irsXA253hMHGS#9B&@",
-        ocean: " .",
-        atmosphere: "·"
-    },
-
-    matrix: {
-        land: " .:-=+*#%@",
-        ocean: " ",
-        atmosphere: "·"
-    }
-
+const bits = Uint8Array.from(atob(LAND), c => c.charCodeAt(0));
+const isLand = (lon, lat) => {
+    lon = ((lon + 180) % 360 + 360) % 360;
+    const x = Math.min(W - 1, Math.floor(lon));
+    const y = Math.max(0, Math.min(H - 1, Math.floor(90 - lat)));
+    const i = y * W + x;
+    return (bits[i >> 3] >> (7 - (i & 7))) & 1;
 };
 
-
-// ==========================================
-// 2. STATE
-// ==========================================
-
-let landPolygons = [];
-
-let landRaster = new Uint8Array(
-    MAP_WIDTH * MAP_HEIGHT
-);
-
-let rotation = -18;
-
-let direction = 1;
-
-let running = true;
-
-let animationId = null;
-
-let lastFrame = 0;
-
-let dragging = false;
-
-let lastPointerX = 0;
-
-let velocity = 0;
-
-let lastPointerTime = 0;
-
-let renderCounter = 0;
-
-
-// ==========================================
-// 3. GEOGRAPHICAL FUNCTIONS
-// ==========================================
-
-function pointInRing(lon, lat, ring) {
-
-    let inside = false;
-
-    for (
-        let i = 0, j = ring.length - 1;
-        i < ring.length;
-        j = i++
-    ) {
-
-        const xi = ring[i][0];
-        const yi = ring[i][1];
-
-        const xj = ring[j][0];
-        const yj = ring[j][1];
-
-        const crosses =
-            ((yi > lat) !== (yj > lat)) &&
-            (
-                lon <
-                ((xj - xi) * (lat - yi)) /
-                ((yj - yi) || 1e-12) + xi
-            );
-
-        if (crosses) {
-            inside = !inside;
-        }
-
-    }
-
-    return inside;
-
-}
-
-
-function pointOnLand(lon, lat) {
-
-    for (const polygon of landPolygons) {
-
-        const [outer, ...holes] = polygon.rings;
-
-        if (!outer) continue;
-
-        if (
-            lon < polygon.minLon ||
-            lon > polygon.maxLon ||
-            lat < polygon.minLat ||
-            lat > polygon.maxLat
-        ) {
-            continue;
-        }
-
-        if (!pointInRing(lon, lat, outer)) {
-            continue;
-        }
-
-        let inHole = false;
-
-        for (const hole of holes) {
-
-            if (pointInRing(lon, lat, hole)) {
-                inHole = true;
-                break;
-            }
-
-        }
-
-        if (!inHole) return true;
-
-    }
-
-    return false;
-
-}
-
-
-// ==========================================
-// 4. PROCESS GEOGRAPHICAL DATA
-// ==========================================
-
-function getLandPolygons(geojson) {
-
-    const polygons = [];
-
-    for (const feature of geojson.features || []) {
-
-        const geometry = feature.geometry;
-
-        if (!geometry) continue;
-
-        let coordinates = [];
-
-        if (geometry.type === "Polygon") {
-
-            coordinates = [geometry.coordinates];
-
-        }
-
-        if (geometry.type === "MultiPolygon") {
-
-            coordinates = geometry.coordinates;
-
-        }
-
-        for (const polygon of coordinates) {
-
-            const allPoints = polygon.flat();
-
-            if (!allPoints.length) continue;
-
-            const lons = allPoints.map(p => p[0]);
-            const lats = allPoints.map(p => p[1]);
-
-            polygons.push({
-
-                rings: polygon,
-
-                minLon: Math.min(...lons),
-                maxLon: Math.max(...lons),
-
-                minLat: Math.min(...lats),
-                maxLat: Math.max(...lats)
-
-            });
-
-        }
-
-    }
-
-    return polygons;
-
-}
-
-
-// ==========================================
-// 5. BUILD A GEOGRAPHICAL CACHE
-// ==========================================
-
-function buildLandRaster() {
-
-    statusEl.textContent = "Processing continents";
-
-    landRaster.fill(0);
-
-    for (let y = 0; y < MAP_HEIGHT; y++) {
-
-        const lat =
-            90 - ((y + 0.5) / MAP_HEIGHT) * 180;
-
-        for (let x = 0; x < MAP_WIDTH; x++) {
-
-            const lon =
-                -180 + ((x + 0.5) / MAP_WIDTH) * 360;
-
-            const index = y * MAP_WIDTH + x;
-
-            landRaster[index] =
-                pointOnLand(lon, lat) ? 1 : 0;
-
-        }
-
-    }
-
-}
-
-
-function isLandAt(lon, lat) {
-
-    lon = ((lon + 180) % 360 + 360) % 360;
-
-    const x = Math.floor(
-        lon / 360 * MAP_WIDTH
-    );
-
-    const y = Math.max(
-        0,
-        Math.min(
-            MAP_HEIGHT - 1,
-            Math.floor((90 - lat) / 180 * MAP_HEIGHT)
-        )
-    );
-
-    return landRaster[
-        y * MAP_WIDTH + x
-    ] === 1;
-
-}
-
-
-// ==========================================
-// 6. LIGHTING AND SPHERICAL PROJECTION
-// ==========================================
-
-function getLighting(nx, ny, nz) {
-
-    const lightX = -0.35;
-    const lightY = 0.45;
-    const lightZ = 0.82;
-
-    const dot =
-        nx * lightX +
-        ny * lightY +
-        nz * lightZ;
-
-    return Math.max(0, dot);
-
-}
-
-
-function getLatitudeLongitude(nx, ny, nz) {
-
-    const lat = Math.asin(
-        Math.max(-1, Math.min(1, ny))
-    );
-
-    const lon = Math.atan2(nx, nz);
-
-    return {
-
-        lat: lat * 180 / Math.PI,
-
-        lon: lon * 180 / Math.PI
-
-    };
-
-}
-
-
-// ==========================================
-// 7. ASCII GLOBE RENDERER
-// ==========================================
+const PAL = {
+    soft:    { land: ".:-=+*#%@",              limb: "·", grid: "." },
+    classic: { land: ".:-=+*#%@",              limb: ".", grid: "." },
+    dense:   { land: ".,:;irsXA253hMHGS#9B&@", limb: "·", grid: "," },
+    matrix:  { land: ".:|!ilI10@",             limb: "·", grid: ""  }
+};
+
+const $ = id => document.getElementById(id);
+const globe = $("globe"), viewEl = $("view"), statusEl = $("status"), dirEl = $("direction");
+const pauseBtn = $("pause"), speedInput = $("speed"), styleSel = $("style");
+
+let lon0 = START.lon, tilt = START.tilt;
+let dir = 1, vel = 0;
+let running = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let dragging = false, dirty = true, lastX = 0, lastY = 0, last = 0;
+
+const wrap = v => ((v + 180) % 360 + 360) % 360 - 180;
 
 function render() {
-
-    const palette =
-        SHADES[styleSelect.value] || SHADES.soft;
-
-    const landChars = palette.land;
-
-    const lines = [];
-
+    const P = PAL[styleSel.value] || PAL.soft, L = P.land, n = L.length;
+    const t = tilt / RAD, ct = Math.cos(t), st = Math.sin(t);
+    const rows = [];
     for (let y = 0; y < ROWS; y++) {
-
-        let line = "";
-
-        const ny =
-            ((ROWS - 1) / 2 - y) / RADIUS_Y;
-
+        const ny = ((ROWS - 1) / 2 - y) / RY;
+        let s = "";
         for (let x = 0; x < COLS; x++) {
-
-            const nx =
-                (x - (COLS - 1) / 2) / RADIUS_X;
-
-            const r2 = nx * nx + ny * ny;
-
-
-            // Outside the globe
-
+            const nx = (x - (COLS - 1) / 2) / RX, r2 = nx * nx + ny * ny;
             if (r2 > 1) {
-
-                const star =
-                    (x * 17 + y * 31 + renderCounter * 7) % 113 === 0;
-
-                line += star ? palette.atmosphere : " ";
-
+                s += ((x * 73856093 ^ y * 19349663) >>> 0) % 91 === 0 ? "·" : " ";
                 continue;
-
             }
-
-
-            // 3D sphere depth
-
-            const nz = Math.sqrt(
-                Math.max(0, 1 - r2)
-            );
-
-
-            // Convert sphere coordinates to geography
-
-            const geo = getLatitudeLongitude(
-                nx,
-                ny,
-                nz
-            );
-
-
-            let lon = geo.lon + rotation;
-
-            lon = ((lon + 540) % 360) - 180;
-
-
-            const lat = geo.lat;
-
-
-            // Lighting
-
-            const light = getLighting(
-                nx,
-                ny,
-                nz
-            );
-
-
-            // Land detection
-
-            const land = isLandAt(lon, lat);
-
-
-            // Surface shading
-
-            const edge = nz;
-
-
-            // Subtle latitude and longitude grid
-
-            const latitudeGrid =
-                Math.abs(lat % 15) < 1.0;
-
-            const longitudeGrid =
-                Math.abs(lon % 15) < 1.0;
-
-
-            const grid =
-                latitudeGrid || longitudeGrid;
-
-
-            // Land rendering
-
-            if (land) {
-
-                let shadeIndex = Math.floor(
-                    light * (landChars.length - 1)
-                );
-
-                shadeIndex = Math.max(
-                    0,
-                    Math.min(
-                        landChars.length - 1,
-                        shadeIndex
-                    )
-                );
-
-                let character =
-                    landChars[shadeIndex];
-
-
-                // Surface grid details
-
-                if (grid && edge > 0.3) {
-                    character = ":";
-                }
-
-
-                // Atmospheric edge shading
-
-                if (edge < 0.18) {
-                    character = ".";
-                }
-
-                line += character;
-
+            const nz = Math.sqrt(1 - r2);
+            const wy = ny * ct + nz * st, wz = nz * ct - ny * st;
+            const lat = Math.asin(Math.max(-1, Math.min(1, wy))) * RAD;
+            const lon = Math.atan2(nx, wz) * RAD + lon0;
+            const lit = .2 + .8 * Math.max(0, -.35 * nx + .45 * ny + .82 * nz);
+            let c;
+            if (isLand(lon, lat)) {
+                let i = Math.floor(lit * (n - 2));
+                const coast = !isLand(lon + 1.6, lat) || !isLand(lon - 1.6, lat) ||
+                              !isLand(lon, lat + 1.6) || !isLand(lon, lat - 1.6);
+                if (coast) i = Math.min(n - 1, i + 3);
+                c = nz < .14 ? "." : L[i];
+            } else if (nz < .2) {
+                c = P.limb;
+            } else if (P.grid && nz > .35 && (Math.abs(lat % 15) < .9 || Math.abs(lon % 15) < .9)) {
+                c = P.grid;
+            } else {
+                c = lit > .7 && (x + 2 * y) % 5 === 0 ? "." : " ";
             }
-
-
-            // Ocean rendering
-
-            else {
-
-                if (edge < 0.22) {
-
-                    line += palette.atmosphere;
-
-                }
-
-                else if (grid && edge > 0.4) {
-
-                    line += styleSelect.value === "matrix"
-                        ? " "
-                        : ".";
-
-                }
-
-                else if (
-                    light > 0.75 &&
-                    (x + y) % 5 === 0
-                ) {
-
-                    line += palette.ocean[
-                        Math.min(
-                            1,
-                            palette.ocean.length - 1
-                        )
-                    ];
-
-                }
-
-                else {
-
-                    line += " ";
-
-                }
-
-            }
-
+            s += c;
         }
-
-        lines.push(line.replace(/\s+$/, ""));
-
+        rows.push(s.replace(/\s+$/, ""));
     }
-
-
-    globe.textContent = lines.join("\n");
-
-    angleEl.textContent =
-        `${Math.round(
-            ((rotation % 360) + 360) % 360
-        ).toString().padStart(3, "0")}°`;
-
-    renderCounter++;
-
+    globe.textContent = rows.join("\n");
+    const lo = Math.round(wrap(lon0)), la = Math.round(tilt);
+    viewEl.textContent = `${Math.abs(la)}°${la >= 0 ? "N" : "S"} ${Math.abs(lo)}°${lo >= 0 ? "E" : "W"}`;
+    dirty = false;
 }
 
-
-// ==========================================
-// 8. ANIMATION ENGINE
-// ==========================================
-
-function frame(timestamp) {
-
-    if (!running) return;
-
-    if (timestamp - lastFrame >= 55) {
-
-        const elapsed = lastFrame
-            ? Math.min(timestamp - lastFrame, 100)
-            : 55;
-
-
-        // Apply drag momentum
-
-        if (!dragging && Math.abs(velocity) > 0.01) {
-
-            rotation += velocity;
-
-            velocity *= 0.94;
-
-        }
-
-
-        // Automatic rotation
-
-        if (!dragging) {
-
-            rotation +=
-                direction *
-                Number(speedInput.value) *
-                elapsed *
-                0.0015;
-
-        }
-
-
-        // Normalize angle
-
-        rotation =
-            ((rotation + 180) % 360 + 360) % 360 - 180;
-
-
-        render();
-
-        lastFrame = timestamp;
-
+function tick(now) {
+    requestAnimationFrame(tick);
+    if (now - last < 33) return;
+    const dt = Math.min(now - last, 100) / 1000;
+    last = now;
+    if (!dragging) {
+        if (Math.abs(vel) > .02) { lon0 = wrap(lon0 - vel); vel *= .93; dirty = true; }
+        else if (running) { lon0 = wrap(lon0 - dir * speedInput.value * 3 * dt); dirty = true; }
     }
-
-    animationId = requestAnimationFrame(frame);
-
+    if (dirty) render();
 }
 
-
-function start() {
-
-    if (animationId) {
-        cancelAnimationFrame(animationId);
-    }
-
-    running = true;
-
-    pauseBtn.textContent = "Pause";
-
-    statusEl.textContent = "Online";
-
-    lastFrame = 0;
-
-    animationId = requestAnimationFrame(frame);
-
+function setRunning(on) {
+    running = on;
+    pauseBtn.textContent = on ? "Pause" : "Resume";
+    statusEl.textContent = on ? "Rotating" : "Paused";
+}
+function setDir(d) {
+    dir = d;
+    dirEl.textContent = d > 0 ? "Rotating east" : "Rotating west";
 }
 
+pauseBtn.addEventListener("click", () => setRunning(!running));
+$("reverse").addEventListener("click", () => setDir(-dir));
+$("reset").addEventListener("click", () => { lon0 = START.lon; tilt = START.tilt; vel = 0; setDir(1); dirty = true; });
+speedInput.addEventListener("input", () => { $("speedValue").textContent = speedInput.value; });
+styleSel.addEventListener("change", () => { dirty = true; });
 
-// ==========================================
-// 9. PAUSE AND RESUME
-// ==========================================
-
-pauseBtn.addEventListener("click", () => {
-
-    running = !running;
-
-    if (running) {
-
-        start();
-
-    }
-
-    else {
-
-        cancelAnimationFrame(animationId);
-
-        pauseBtn.textContent = "Resume";
-
-        statusEl.textContent = "Paused";
-
-    }
-
+globe.addEventListener("pointerdown", e => {
+    dragging = true; vel = 0; lastX = e.clientX; lastY = e.clientY;
+    globe.setPointerCapture(e.pointerId);
 });
-
-
-// ==========================================
-// 10. REVERSE ROTATION
-// ==========================================
-
-reverseBtn.addEventListener("click", () => {
-
-    direction *= -1;
-
-    document.getElementById("direction").textContent =
-        direction > 0
-            ? "EASTWARD ROTATION"
-            : "WESTWARD ROTATION";
-
-});
-
-
-// ==========================================
-// 11. RESET GLOBE
-// ==========================================
-
-resetBtn.addEventListener("click", () => {
-
-    rotation = -18;
-
-    velocity = 0;
-
-    direction = 1;
-
-    document.getElementById("direction").textContent =
-        "EASTWARD ROTATION";
-
-    render();
-
-});
-
-
-// ==========================================
-// 12. SPEED CONTROL
-// ==========================================
-
-speedInput.addEventListener("input", () => {
-
-    speedValue.textContent = speedInput.value;
-
-});
-
-
-// ==========================================
-// 13. ASCII STYLE CONTROL
-// ==========================================
-
-styleSelect.addEventListener("change", () => {
-
-    render();
-
-});
-
-
-// ==========================================
-// 14. MOUSE AND TOUCH INTERACTION
-// ==========================================
-
-globe.addEventListener("pointerdown", event => {
-
-    dragging = true;
-
-    velocity = 0;
-
-    lastPointerX = event.clientX;
-
-    lastPointerTime = performance.now();
-
-    globe.setPointerCapture(event.pointerId);
-
-});
-
-
-globe.addEventListener("pointermove", event => {
-
+globe.addEventListener("pointermove", e => {
     if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    lon0 = wrap(lon0 - dx * .35);
+    tilt = Math.max(-70, Math.min(70, tilt + dy * .25));
+    vel = dx * .35;
+    dirty = true;
+});
+const endDrag = () => { dragging = false; };
+["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => globe.addEventListener(ev, endDrag));
 
-    const currentTime = performance.now();
-
-    const delta =
-        event.clientX - lastPointerX;
-
-    const elapsed = Math.max(
-        1,
-        currentTime - lastPointerTime
-    );
-
-    rotation += delta * 0.45;
-
-    velocity = delta * 0.45;
-
-    lastPointerX = event.clientX;
-
-    lastPointerTime = currentTime;
-
-    rotation =
-        ((rotation + 180) % 360 + 360) % 360 - 180;
-
-    render();
-
+document.addEventListener("keydown", e => {
+    if (e.target.closest && e.target.closest("button, input, select, textarea")) return;
+    const k = e.key;
+    if (k === "ArrowLeft") lon0 = wrap(lon0 + 5);
+    else if (k === "ArrowRight") lon0 = wrap(lon0 - 5);
+    else if (k === "ArrowUp") tilt = Math.min(70, tilt + 5);
+    else if (k === "ArrowDown") tilt = Math.max(-70, tilt - 5);
+    else if (k === " ") { e.preventDefault(); setRunning(!running); return; }
+    else return;
+    e.preventDefault();
+    dirty = true;
 });
 
-
-function stopDragging() {
-
-    dragging = false;
-
-}
-
-globe.addEventListener("pointerup", stopDragging);
-
-globe.addEventListener("pointercancel", stopDragging);
-
-globe.addEventListener("lostpointercapture", stopDragging);
-
-
-// ==========================================
-// 15. KEYBOARD CONTROLS
-// ==========================================
-
-document.addEventListener("keydown", event => {
-
-    if (
-        event.target instanceof HTMLInputElement ||
-        event.target instanceof HTMLSelectElement
-    ) {
-        return;
-    }
-
-    if (event.key === "ArrowLeft") {
-
-        rotation -= 5;
-
-        render();
-
-    }
-
-    if (event.key === "ArrowRight") {
-
-        rotation += 5;
-
-        render();
-
-    }
-
-    if (event.code === "Space") {
-
-        event.preventDefault();
-
-        pauseBtn.click();
-
-    }
-
-});
-
-
-// ==========================================
-// 16. LOAD EARTH GEOGRAPHY
-// ==========================================
-
-async function init() {
-
-    try {
-
-        statusEl.textContent = "Loading map";
-
-        const response = await fetch(GEOJSON_URL);
-
-        if (!response.ok) {
-
-            throw new Error(
-                `Map request failed: ${response.status}`
-            );
-
-        }
-
-        const data = await response.json();
-
-        landPolygons = getLandPolygons(data);
-
-        if (!landPolygons.length) {
-
-            throw new Error(
-                "No geographical polygons found."
-            );
-
-        }
-
-
-        // Build the map cache once
-
-        buildLandRaster();
-
-
-        // Initial rendering
-
-        render();
-
-
-        // Enable controls
-
-        pauseBtn.disabled = false;
-
-        reverseBtn.disabled = false;
-
-        resetBtn.disabled = false;
-
-
-        statusEl.textContent = "Online";
-
-
-        // Start animation
-
-        start();
-
-    }
-
-    catch (error) {
-
-        console.error(
-            "Earth engine error:",
-            error
-        );
-
-        statusEl.textContent = "Map unavailable";
-
-        globe.textContent =
-            "EARTH ENGINE ERROR\n\n" +
-            "Could not load geographical data.\n\n" +
-            "Check your internet connection\n" +
-            "and reload the page.\n\n" +
-            "Recommended: VS Code Live Server.";
-
-    }
-
-}
-
-
-// ==========================================
-// 17. START ENGINE
-// ==========================================
-
-init();
-
+setRunning(running);
+requestAnimationFrame(tick);
 })();
-
 </script>
-
 </body>
 </html>
