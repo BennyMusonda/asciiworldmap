@@ -31,8 +31,8 @@ input{width:110px;accent-color:#fff;vertical-align:middle}
 <p id="sel" aria-live="polite"></p>
 <p id="info"></p>
 <nav>
-<div class="grp"><button id="pause">Pause</button><button id="rev">Reverse</button><button id="reset">Reset</button><button id="me">My location</button><button id="save">Save image</button></div>
-<div class="grp"><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button><label>Speed <input id="speed" type="range" min="1" max="10" value="3"></label><label>Shift hours <input id="shift" type="range" min="-24" max="24" step="0.5" value="0"></label></div>
+<div class="grp"><button id="pause">Pause</button><button id="rev">Reverse</button><button id="reset">Reset</button><button id="me">My location</button><button id="save">Save image</button><button id="copy">Copy as text</button><button id="anti">Opposite side</button></div>
+<div class="grp"><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button><button id="unit">Kilometres</button><label>Speed <input id="speed" type="range" min="1" max="10" value="3"></label><label>Shift hours <input id="shift" type="range" min="-24" max="24" step="0.5" value="0"></label></div>
 <div class="grp">
 <select id="city" aria-label="Fly to a place"><option value="">Fly to a place</option></select>
 <select id="sun" aria-label="Sunlight"><option value="live">Sunlight now</option><option value="follow">Follow the sun</option><option value="fast">Time-lapse</option><option value="off">Always day</option></select>
@@ -55,15 +55,15 @@ const THEMES={mono:{dusk:"#d9c3a5",hi:"#ffd98a",land:"#fff",sea:"#777",air:"#bbb
 const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d");
 const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let lon0=15,tilt=15,zoom=1,zt=1,dir=1,vel=0,target=null,time=Date.now(),hover="",dirty=true,last=0,drawn=0,moved=0;
-let running=!still,w,h,cw,ch,R,pins=[],chosen=0,down=null;
+let running=!still,w,h,cw,ch,R,pins=[],chosen=0,down=null,base=5,q=1,vis=true,miles=false,buf=[];
 const group=(label,list)=>{const o=document.createElement("optgroup");o.label=label;list.sort((a,b)=>a[0].localeCompare(b[0])).forEach(([n,v])=>o.append(new Option(n,v)));$("city").append(o)};
 group("Cities",CITIES.map((c,i)=>[c[0],"c"+i]));
 group("Countries",NAMES.map((n,i)=>[n,"n"+i]).slice(1));
-try{const s=localStorage.getItem("look");if(THEMES[s])$("look").value=s}catch(e){}
+try{const s=localStorage.getItem("look");if(THEMES[s])$("look").value=s;miles=!!localStorage.getItem("miles");$("unit").textContent=miles?"Miles":"Kilometres"}catch(e){}
 function resize(){
  const d=Math.min(devicePixelRatio||1,2);w=cv.clientWidth;h=cv.clientHeight;
  cv.width=w*d;cv.height=h*d;g.setTransform(d,0,0,d,0,0);
- cw=clamp(w/110,4.5,7.5);ch=cw*1.7;dirty=true;
+ base=clamp(w/110,4.5,7.5);dirty=true;
 }
 function sun(){
  const d=time/864e5+2440587.5-2451545,m=(357.529+.98560028*d)/RAD;
@@ -89,7 +89,11 @@ function proj(lat,lon){
 }
 const vec=q=>{const a=q.lat/RAD,b=q.lon/RAD;return[Math.cos(a)*Math.cos(b),Math.cos(a)*Math.sin(b),Math.sin(a)]};
 const angle=(a,b)=>{const B=vec(b);return Math.acos(clamp(vec(a).reduce((s,x,i)=>s+x*B[i],0),-1,1))};
-function put(c,x,y,colour,a){g.globalAlpha=a;g.fillStyle=colour;g.fillText(c,x,y)}
+function put(c,x,y,colour,a){
+ g.globalAlpha=a;g.fillStyle=colour;g.fillText(c,x,y);
+ const r=buf[Math.round(y/ch-.5)],i=Math.round(x/cw-(g.textAlign==="left"?0:.5));
+ if(r&&a>.25){if(c.length===1)r[i]=c;else[...c].filter(k=>k!=="\uFE0E").forEach((k,n)=>r[i+n]=k)}
+}
 function route(a,b){
  const A=vec(a),B=vec(b),o=angle(a,b),n=Math.ceil(o*R/cw);
  if(Math.sin(o)<1e-3)return;
@@ -98,7 +102,7 @@ function route(a,b){
  for(let i=1;i<n;i++)mark(at(i/n),"•",cw);
  if(!still)mark(at(performance.now()/6000%1),"✈\uFE0E",cw*2);
 }
-const fly=()=>{const km=Math.round(angle(...pins)*6371),t=Math.round((km/850+.5)*12)*5;return`${km.toLocaleString("en")} km`+(km>150?`, about ${[t>=60&&Math.floor(t/60)+" h",t%60&&t%60+" min"].filter(Boolean).join(" ")} by air`:"")};
+const fly=()=>{const km=Math.round(angle(...pins)*6371),t=Math.round((km/850+.5)*12)*5;return`${(miles?Math.round(km*.621371):km).toLocaleString("en")} ${miles?"mi":"km"}`+(km>150?`, about ${[t>=60&&Math.floor(t/60)+" h",t%60&&t%60+" min"].filter(Boolean).join(" ")} by air`:"")};
 const compass=(a,b)=>{const p=a.lat/RAD,q=b.lat/RAD,l=(b.lon-a.lon)/RAD,t=(Math.atan2(Math.sin(l)*Math.cos(q),Math.cos(p)*Math.sin(q)-Math.sin(p)*Math.cos(q)*Math.cos(l))*RAD+360)%360;return["north","north-east","east","south-east","south","south-west","west","north-west"][Math.round(t/45)%8]+" ("+Math.round(t)+"°)"};
 const clock=(t,tz)=>new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"2-digit",minute:"2-digit"}).format(t);
 const wall=tz=>new Date(new Date(time).toLocaleString("en-US",{timeZone:tz}));
@@ -107,18 +111,21 @@ function daylight(q){
  if(c>=1)return"The sun does not rise today.";
  if(c<=-1)return"The sun does not set today.";
  const half=Math.acos(c)*RAD/15,noon=time+wrap(S.lon-q.lon)/15*36e5,m=Math.round(half*120),len=`${Math.floor(m/60)} h ${m%60} min of daylight`;
- return q.tz?`Sunrise ${clock(noon-half*36e5,q.tz)}, sunset ${clock(noon+half*36e5,q.tz)}, ${len}.`:`${len}.`;
+ const r=noon-half*36e5,t=noon+half*36e5,span=x=>{const n=Math.round(x/6e4);return`${Math.floor(n/60)} h ${n%60} min`};
+ const nxt=time<r?`Sunrise in ${span(r-time)}.`:time<t?`Sunset in ${span(t-time)}.`:`Sunrise in about ${span(r+864e5-time)}.`;
+ return(q.tz?`Sunrise ${clock(r,q.tz)}, sunset ${clock(t,q.tz)}, ${len}. `:`${len}. `)+nxt;
 }
 function describe(){
  const[a,b]=pins;
  if(!a)return"Tap two places to measure the distance between them.";
  if(!b)return`${a.name}${a.tz?`, ${clock(time,a.tz)} local time`:""}. ${daylight(a)}`;
- let s=`${a.name} to ${b.name}: ${fly()}${angle(a,b)>.001?`, heading ${compass(a,b)}`:""}.`;
+ let s=`${a.name} to ${b.name}: ${fly()}${angle(a,b)>.001&&angle(a,b)<3.14?`, heading ${compass(a,b)}`:""}.`;
  if(a.tz&&b.tz){const d=Math.round((wall(b.tz)-wall(a.tz))/36e4)/10;s+=d?` ${b.name} is ${Math.abs(d)} h ${d>0?"ahead of":"behind"} ${a.name}.`:" Both show the same time."}
  return s;
 }
 function render(){
- R=.45*Math.min(w,h)*zoom;
+ const t0=performance.now();cw=base*q;ch=cw*1.7;R=.45*Math.min(w,h)*zoom;
+ buf=Array.from({length:Math.ceil(h/ch)},()=>Array(Math.ceil(w/cw)).fill(" "));
  const lk=$("look").value,T=THEMES[lk],off=$("sun").value==="off",S=sun(),sd=Math.sin(S.lat),cd=Math.cos(S.lat);
  const height=(lat,lon)=>off?1:Math.sin(lat/RAD)*sd+Math.cos(lat/RAD)*cd*Math.cos((lon-S.lon)/RAD);
  g.clearRect(0,0,w,h);g.font=`bold ${ch*.9}px "Courier New",monospace`;g.textAlign="center";g.textBaseline="middle";
@@ -140,7 +147,7 @@ function render(){
    const id=cid(p.lon,p.lat),e=cid(p.lon+deg,p.lat),so=cid(p.lon,p.lat-deg);
    if(id===chosen)put("#",px,py,T.hi,day?1:.75);
    else if(zoom>=1.5&&!coast&&(e&&e!==id||so&&so!==id))put("+",px,py,day?T.hi:T.night,.8);
-   else if(day)put(ramp[Math.min(9,(lit*7|0)+(coast?3:0))],px,py,!off&&s<.1?T.dusk:lk==="colour"&&Math.abs(p.lat)>66?"#e8f4ff":T.land,coast?1:.45+.5*lit);
+   else if(day)put(ramp[Math.min(ramp.length-1,(lit*7|0)+(coast?3:0))],px,py,!off&&s<.1?T.dusk:lk==="colour"&&Math.abs(p.lat)>66?"#e8f4ff":T.land,coast?1:.45+.5*lit);
    else{let m=0;for(const c of cl){const d=p.x*c.x+p.y*c.y+p.z*c.z;if(d>m)m=d}
     if(m>.9985&&(m>.9996||(i*7+j*13)%3))put(m>.9996?"*":"·",px,py,T.city,m>.9996?1:.6);
     else put(coast?":":".",px,py,T.night,coast?.8:.5)}
@@ -174,11 +181,11 @@ function render(){
  $("info").textContent=hover||`${off?"":iso.slice(0,10)+" "+iso.slice(11,16)+" UTC"+(shift&&$("sun").value!=="fast"?` (${shift>0?"+":""}${shift} h)`:"")+", "+phase(mo.elong)+" moon. "}Drag to turn, pinch or scroll to zoom (${zoom.toFixed(1)}×).`;
  const txt=describe();
  if($("sel").textContent!==txt)$("sel").textContent=txt;
- dirty=false;drawn=performance.now();
+ dirty=false;drawn=performance.now();q=clamp(q+(drawn-t0>26?.1:drawn-t0<10?-.05:0),1,1.8);
 }
 function tick(now){
  requestAnimationFrame(tick);
- if(now-last<33)return;
+ if(now-last<33||!vis)return;
  const dt=Math.min(now-last,100)/1000;last=now;
  const mode=$("sun").value;
  if(mode==="fast"){time+=dt*72e5*$("speed").value/3;dirty=true}
@@ -229,7 +236,7 @@ function tap(x,y){
 }
 function flyTo(q){
  leaveFollow();vel=0;run(false);add(q);
- if(pins.length<2){target=[q.lat,q.lon];return setZoom(Math.max(zoom,1.8))}
+ if(pins.length<2||angle(...pins)>3.1){target=[q.lat,q.lon];return setZoom(Math.max(zoom,1.8))}
  const A=vec(pins[0]),B=vec(pins[1]),m=A.map((x,i)=>x+B[i]);
  target=[Math.atan2(m[2],Math.hypot(m[0],m[1]))*RAD,Math.atan2(m[1],m[0])*RAD];setZoom(1);
 }
@@ -263,7 +270,21 @@ $("save").onclick=()=>{
  x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,0);
  c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="earth.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)});
 };
+$("unit").onclick=e=>{miles=!miles;e.target.textContent=miles?"Miles":"Kilometres";dirty=true;try{localStorage.setItem("miles",miles?"1":"")}catch(_){}};
+$("copy").onclick=async()=>{
+ render();
+ try{await navigator.clipboard.writeText(buf.map(r=>Array.from(r,c=>c||" ").join("").trimEnd()).join("\n").replace(/\n+$/,""));hover="Copied the globe as text."}
+ catch(_){hover="Copy failed. Your browser may block clipboard access here."}
+ dirty=true;
+};
+$("anti").onclick=()=>{
+ const o=pins[pins.length-1];
+ if(!o){hover="Pin a place first, then find the opposite side of the Earth.";dirty=true;return}
+ pins=[o];chosen=0;flyTo({name:`Opposite of ${o.name}`,lat:-o.lat,lon:wrap(o.lon+180)});
+};
+new IntersectionObserver(([e])=>vis=e.isIntersecting).observe(cv);
 new ResizeObserver(resize).observe(cv);
 resize();run(running);requestAnimationFrame(tick);
 })();
 </script></body></html>
+
