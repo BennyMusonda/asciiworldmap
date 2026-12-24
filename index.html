@@ -21,7 +21,10 @@ button,select{font:inherit;color:var(--fg);background:#000;border:1px solid var(
 button:hover,select:hover{border-color:#fff}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 label{color:var(--dim)}
-input{width:110px;accent-color:#fff;vertical-align:middle}
+input[type=range]{width:110px;accent-color:#fff;vertical-align:middle}
+#city{font:inherit;color:var(--fg);background:#000;border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:40px;width:min(250px,100%)}
+#city::placeholder{color:var(--dim)}
+details{margin-top:6px}summary{cursor:pointer;color:var(--dim);padding:8px}summary:hover{color:#fff}
 .key{color:var(--dim);font-size:12px;margin-top:16px}
 .key b{color:var(--gold);font-weight:400}
 </style></head><body><main>
@@ -31,13 +34,12 @@ input{width:110px;accent-color:#fff;vertical-align:middle}
 <p id="sel" aria-live="polite"></p>
 <p id="info"></p>
 <nav>
-<div class="grp"><button id="pause">Pause</button><button id="rev">Reverse</button><button id="reset">Reset</button><button id="me">My location</button><button id="save">Save image</button><button id="copy">Copy as text</button><button id="anti">Opposite side</button></div>
-<div class="grp"><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button><button id="unit">Kilometres</button><label>Speed <input id="speed" type="range" min="1" max="10" value="3"></label><label>Shift hours <input id="shift" type="range" min="-24" max="24" step="0.5" value="0"></label></div>
-<div class="grp">
-<select id="city" aria-label="Fly to a place"><option value="">Fly to a place</option></select>
+<div class="grp"><input id="city" type="search" list="places" placeholder="Fly to a city or country" aria-label="Fly to a city or country" autocomplete="off"><datalist id="places"></datalist>
 <select id="sun" aria-label="Sunlight"><option value="live">Sunlight now</option><option value="follow">Follow the sun</option><option value="fast">Time-lapse</option><option value="off">Always day</option></select>
-<select id="look" aria-label="Look"><option value="mono">Mono</option><option value="colour">Colour</option><option value="matrix">Matrix</option></select>
-</div>
+<select id="look" aria-label="Look"><option value="mono">Mono</option><option value="colour">Colour</option><option value="matrix">Matrix</option></select></div>
+<div class="grp"><button id="pause">Pause</button><button id="reset">Reset</button><button id="me">My location</button><button id="anti">Opposite side</button><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button></div>
+<div class="grp"><label>Spin speed <input id="speed" type="range" min="1" max="10" value="3"></label><label>Shift hours <input id="shift" type="range" min="-24" max="24" step="0.5" value="0"></label></div>
+<details><summary>More tools</summary><div class="grp"><button id="rev">Reverse spin</button><button id="unit">Kilometres</button><button id="save">Save image</button><button id="copy">Copy as text</button></div></details>
 </nav>
 <p class="key"><b>o</b> city by day &nbsp; <b>*</b> city by night &nbsp; <b>@</b> your pins &nbsp; <b>☼</b> the sun &nbsp; <b>☾</b> the moon. Arrow keys turn, + and − zoom, space pauses, l changes the look, Esc clears pins.</p>
 </main>
@@ -56,9 +58,10 @@ const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d");
 const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let lon0=15,tilt=15,zoom=1,zt=1,dir=1,vel=0,target=null,time=Date.now(),hover="",dirty=true,last=0,drawn=0,moved=0;
 let running=!still,w,h,cw,ch,R,pins=[],chosen=0,down=null,base=5,q=1,vis=true,miles=false,buf=[];
-const group=(label,list)=>{const o=document.createElement("optgroup");o.label=label;list.sort((a,b)=>a[0].localeCompare(b[0])).forEach(([n,v])=>o.append(new Option(n,v)));$("city").append(o)};
-group("Cities",CITIES.map((c,i)=>[c[0],"c"+i]));
-group("Countries",NAMES.map((n,i)=>[n,"n"+i]).slice(1));
+const norm=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+const PLACE=new Map();
+[...CITIES.map((c,k)=>["c",k,c[0]]),...NAMES.map((n,k)=>["n",k,n]).slice(1)].forEach(p=>{const k=norm(p[2]);if(!PLACE.has(k))PLACE.set(k,p)});
+$("places").append(...[...PLACE.values()].map(p=>p[2]).sort((a,b)=>a.localeCompare(b)).map(n=>new Option(n,n)));
 try{const s=localStorage.getItem("look");if(THEMES[s])$("look").value=s;miles=!!localStorage.getItem("miles");$("unit").textContent=miles?"Miles":"Kilometres"}catch(e){}
 function resize(){
  const d=Math.min(devicePixelRatio||1,2);w=cv.clientWidth;h=cv.clientHeight;
@@ -70,6 +73,7 @@ function sun(){
  const L=(280.459+.98564736*d+1.915*Math.sin(m)+.02*Math.sin(2*m))/RAD,e=(23.439-3.6e-7*d)/RAD;
  return{lat:Math.asin(Math.sin(e)*Math.sin(L)),lon:wrap(Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))*RAD-280.46061837-360.98564736629*d)};
 }
+const elev=p=>{const S=sun(),a=p.lat/RAD,e=Math.asin(Math.sin(a)*Math.sin(S.lat)+Math.cos(a)*Math.cos(S.lat)*Math.cos((p.lon-S.lon)/RAD))*RAD;return Math.abs(e)<.8?"sun on the horizon":`sun ${Math.round(Math.abs(e))}° ${e>0?"above":"below"} the horizon`};
 const phase=e=>(([[12,"new"],[78,"waxing crescent"],[102,"first quarter"],[168,"waxing gibbous"],[192,"full"],[258,"waning gibbous"],[282,"last quarter"],[348,"waning crescent"]].find(([m])=>e<m)||[0,"new"])[1]);
 function moon(){
  const d=time/864e5+2440587.5-2451545,L=(218.316+13.176396*d)/RAD,M=(134.963+13.064993*d)/RAD,F=(93.272+13.22935*d)/RAD,e=23.439/RAD;
@@ -180,7 +184,7 @@ function render(){
  const iso=new Date(time).toISOString(),shift=+$("shift").value;
  $("info").textContent=hover||`${off?"":iso.slice(0,10)+" "+iso.slice(11,16)+" UTC"+(shift&&$("sun").value!=="fast"?` (${shift>0?"+":""}${shift} h)`:"")+", "+phase(mo.elong)+" moon. "}Drag to turn, pinch or scroll to zoom (${zoom.toFixed(1)}×).`;
  const txt=describe();
- if($("sel").textContent!==txt)$("sel").textContent=txt;
+ if($("sel").textContent!==txt){$("sel").textContent=txt;cv.setAttribute("aria-label","Text globe of the Earth. "+txt)}
  dirty=false;drawn=performance.now();q=clamp(q+(drawn-t0>26?.1:drawn-t0<10?-.05:0),1,1.8);
 }
 function tick(now){
@@ -213,7 +217,7 @@ cv.onpointerdown=e=>{down=pts.size?null:[e.offsetX,e.offsetY];pts.set(e.pointerI
 cv.onpointermove=e=>{
  const o=pts.get(e.pointerId);
  if(!o){const p=unproject(e.offsetX,e.offsetY);
-  hover=p?`${Math.abs(p.lat).toFixed(1)}°${p.lat<0?"S":"N"} ${Math.abs(p.lon).toFixed(1)}°${p.lon<0?"W":"E"}, ${NAMES[cid(p.lon,p.lat)]||"water"}`:"";dirty=true;return}
+  hover=p?`${Math.abs(p.lat).toFixed(1)}°${p.lat<0?"S":"N"} ${Math.abs(p.lon).toFixed(1)}°${p.lon<0?"W":"E"}, ${NAMES[cid(p.lon,p.lat)]||"water"}${$("sun").value==="off"?"":`, ${elev(p)}`}`:"";dirty=true;return}
  const before=pts.size===2?spread():0,dx=e.offsetX-o[0],dy=e.offsetY-o[1];
  pts.set(e.pointerId,[e.offsetX,e.offsetY]);
  if(before)return setZoom(zoom*spread()/before,1);
@@ -258,10 +262,13 @@ $("me").onclick=()=>{
  navigator.geolocation.getCurrentPosition(({coords:c})=>{chosen=0;flyTo({name:"My location",lat:c.latitude,lon:c.longitude,tz:Intl.DateTimeFormat().resolvedOptions().timeZone})},fail);
 };
 $("city").onchange=e=>{
- const v=e.target.value,i=+v.slice(1);e.target.value="";
- if(!v)return;
- if(v[0]==="c"){const[name,lat,lon,tz]=CITIES[i];chosen=0;flyTo({name,lat,lon,tz})}
- else{const[lat,lon]=SPOTS[i];chosen=i;flyTo({name:NAMES[i],lat,lon})}
+ const raw=e.target.value.trim(),v=norm(raw);if(!v)return;
+ const hit=PLACE.get(v)||[...PLACE].find(([k])=>k.startsWith(v))?.[1]||[...PLACE].find(([k])=>k.includes(v))?.[1];
+ if(!hit){hover=`No place called “${raw}”. Try a city or country name.`;dirty=true;return}
+ e.target.value="";e.target.blur();
+ const[kind,k]=hit;
+ if(kind==="c"){const[name,lat,lon,tz]=CITIES[k];chosen=0;flyTo({name,lat,lon,tz})}
+ else{const[lat,lon]=SPOTS[k];chosen=k;flyTo({name:NAMES[k],lat,lon})}
 };
 $("shift").oninput=$("sun").onchange=()=>{dirty=true};
 $("look").onchange=()=>{dirty=true;try{localStorage.setItem("look",$("look").value)}catch(e){}};
@@ -287,4 +294,3 @@ new ResizeObserver(resize).observe(cv);
 resize();run(running);requestAnimationFrame(tick);
 })();
 </script></body></html>
-
