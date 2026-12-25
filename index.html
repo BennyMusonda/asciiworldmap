@@ -37,11 +37,11 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--dim);padding:8px}summa
 <div class="grp"><input id="city" type="search" list="places" placeholder="Fly to a city or country" aria-label="Fly to a city or country" autocomplete="off"><datalist id="places"></datalist>
 <select id="sun" aria-label="Sunlight"><option value="live">Sunlight now</option><option value="follow">Follow the sun</option><option value="fast">Time-lapse</option><option value="off">Always day</option></select>
 <select id="look" aria-label="Look"><option value="mono">Mono</option><option value="colour">Colour</option><option value="matrix">Matrix</option></select></div>
-<div class="grp"><button id="pause">Pause</button><button id="reset">Reset</button><button id="me">My location</button><button id="anti">Opposite side</button><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button></div>
+<div class="grp"><button id="pause">Pause</button><button id="reset">Reset</button><button id="me">My location</button><button id="anti">Opposite side</button><button id="tour">Tour</button><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button></div>
 <div class="grp"><label>Spin speed <input id="speed" type="range" min="1" max="10" value="3"></label><label>Shift hours <input id="shift" type="range" min="-24" max="24" step="0.5" value="0"></label></div>
-<details><summary>More tools</summary><div class="grp"><button id="rev">Reverse spin</button><button id="unit">Kilometres</button><button id="save">Save image</button><button id="copy">Copy as text</button></div></details>
+<details><summary>More tools</summary><div class="grp"><button id="rev">Reverse spin</button><button id="unit">Kilometres</button><button id="save">Save image</button><button id="copy">Copy as text</button><button id="link">Copy link</button></div></details>
 </nav>
-<p class="key"><b>o</b> city by day &nbsp; <b>*</b> city by night &nbsp; <b>@</b> your pins &nbsp; <b>☼</b> the sun &nbsp; <b>☾</b> the moon. Arrow keys turn, + and − zoom, space pauses, l changes the look, Esc clears pins.</p>
+<p class="key"><b>o</b> city by day &nbsp; <b>*</b> city by night &nbsp; <b>@</b> your pins (numbered on a trip) &nbsp; <b>☼</b> the sun &nbsp; <b>☾</b> the moon. Arrow keys turn, + and − zoom, space pauses, l changes the look, Esc clears pins.</p>
 </main>
 <script>
 (()=>{
@@ -57,7 +57,7 @@ const THEMES={mono:{dusk:"#d9c3a5",hi:"#ffd98a",land:"#fff",sea:"#777",air:"#bbb
 const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d");
 const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let lon0=15,tilt=15,zoom=1,zt=1,dir=1,vel=0,target=null,time=Date.now(),hover="",dirty=true,last=0,drawn=0,moved=0;
-let running=!still,w,h,cw,ch,R,pins=[],chosen=0,down=null,base=5,q=1,vis=true,miles=false,buf=[];
+let running=!still,w,h,cw,ch,R,pins=[],chosen=0,down=null,base=5,q=1,vis=true,miles=false,buf=[],lastSig="",tour=0;
 const norm=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const PLACE=new Map();
 [...CITIES.map((c,k)=>["c",k,c[0]]),...NAMES.map((n,k)=>["n",k,n]).slice(1)].forEach(p=>{const k=norm(p[2]);if(!PLACE.has(k))PLACE.set(k,p)});
@@ -106,7 +106,9 @@ function route(a,b){
  for(let i=1;i<n;i++)mark(at(i/n),"•",cw);
  if(!still)mark(at(performance.now()/6000%1),"✈\uFE0E",cw*2);
 }
-const fly=()=>{const km=Math.round(angle(...pins)*6371),t=Math.round((km/850+.5)*12)*5;return`${(miles?Math.round(km*.621371):km).toLocaleString("en")} ${miles?"mi":"km"}`+(km>150?`, about ${[t>=60&&Math.floor(t/60)+" h",t%60&&t%60+" min"].filter(Boolean).join(" ")} by air`:"")};
+const num=k=>(miles?Math.round(k*.621371):k).toLocaleString("en"),dist=k=>num(k)+(miles?" mi":" km");
+const hm=t=>[t>=60&&Math.floor(t/60)+" h",t%60&&t%60+" min"].filter(Boolean).join(" ");
+const fly=()=>{const L=pins.slice(1).map((q,i)=>Math.round(angle(pins[i],q)*6371)),km=L.reduce((s,k)=>s+k,0),t=L.reduce((s,k)=>s+(k>150?Math.round((k/850+.5)*12)*5:0),0);return dist(km)+(L.length>1?` (${L.map(num).join(" + ")})`:"")+(t?`, about ${hm(t)} by air`:"")};
 const compass=(a,b)=>{const p=a.lat/RAD,q=b.lat/RAD,l=(b.lon-a.lon)/RAD,t=(Math.atan2(Math.sin(l)*Math.cos(q),Math.cos(p)*Math.sin(q)-Math.sin(p)*Math.cos(q)*Math.cos(l))*RAD+360)%360;return["north","north-east","east","south-east","south","south-west","west","north-west"][Math.round(t/45)%8]+" ("+Math.round(t)+"°)"};
 const clock=(t,tz)=>new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"2-digit",minute:"2-digit"}).format(t);
 const wall=tz=>new Date(new Date(time).toLocaleString("en-US",{timeZone:tz}));
@@ -119,11 +121,14 @@ function daylight(q){
  const nxt=time<r?`Sunrise in ${span(r-time)}.`:time<t?`Sunset in ${span(t-time)}.`:`Sunrise in about ${span(r+864e5-time)}.`;
  return(q.tz?`Sunrise ${clock(r,q.tz)}, sunset ${clock(t,q.tz)}, ${len}. `:`${len}. `)+nxt;
 }
+function sync(){try{history.replaceState(null,"",pins.length?"#"+pins.map(q=>[q.lat.toFixed(2),q.lon.toFixed(2),encodeURIComponent(q.name)].join(",")).join(";"):location.pathname+location.search)}catch(_){}}
 function describe(){
  const[a,b]=pins;
- if(!a)return"Tap two places to measure the distance between them.";
+ if(!a)return"Tap a place to pin it. Tap up to six to plan a trip.";
  if(!b)return`${a.name}${a.tz?`, ${clock(time,a.tz)} local time`:""}. ${daylight(a)}`;
- let s=`${a.name} to ${b.name}: ${fly()}${angle(a,b)>.001&&angle(a,b)<3.14?`, heading ${compass(a,b)}`:""}.`;
+ let s=`${pins.map(q=>q.name).join(" → ")}: ${fly()}`;
+ if(pins.length>2)return s+".";
+ s+=(angle(a,b)>.001&&angle(a,b)<3.14?`, heading ${compass(a,b)}`:"")+".";
  if(a.tz&&b.tz){const d=Math.round((wall(b.tz)-wall(a.tz))/36e4)/10;s+=d?` ${b.name} is ${Math.abs(d)} h ${d>0?"ahead of":"behind"} ${a.name}.`:" Both show the same time."}
  return s;
 }
@@ -164,7 +169,7 @@ function render(){
    else if(day&&lit>.6&&(i+2*j)%5===0)put(".",px,py,T.sea,.6);
   }
  }
- if(pins.length===2)route(...pins);
+ pins.slice(1).forEach((q,i)=>route(pins[i],q));
  const boxes=[],pinned=n=>pins.some(q=>q.name===n);
  [...CITIES].sort((a,b)=>pinned(b[0])-pinned(a[0])).forEach(([name,lat,lon])=>{
   const{px,py,z}=proj(lat,lon);
@@ -179,13 +184,13 @@ function render(){
  const mo=moon(),mp=proj(mo.lat,mo.lon);
  if(!off&&mp.z>0){g.clearRect(mp.px-cw/2,mp.py-ch/2,cw,ch);put("☾",mp.px,mp.py,"#fff",1)}
  if(!off&&sp.z>0)put("☼",sp.px,sp.py,"#ffd98a",1);
- pins.forEach(q=>{const m=proj(q.lat,q.lon);if(m.z>0)put("@",m.px,m.py,T.hi,1)});
+ pins.forEach((q,i)=>{const m=proj(q.lat,q.lon);if(m.z>0)put(pins.length>1?String(i+1):"@",m.px,m.py,T.hi,1)});
  g.globalAlpha=1;
  const iso=new Date(time).toISOString(),shift=+$("shift").value;
  $("info").textContent=hover||`${off?"":iso.slice(0,10)+" "+iso.slice(11,16)+" UTC"+(shift&&$("sun").value!=="fast"?` (${shift>0?"+":""}${shift} h)`:"")+", "+phase(mo.elong)+" moon. "}Drag to turn, pinch or scroll to zoom (${zoom.toFixed(1)}×).`;
  const txt=describe();
  if($("sel").textContent!==txt){$("sel").textContent=txt;cv.setAttribute("aria-label","Text globe of the Earth. "+txt)}
- dirty=false;drawn=performance.now();q=clamp(q+(drawn-t0>26?.1:drawn-t0<10?-.05:0),1,1.8);
+ dirty=false;drawn=performance.now();const sig=pins.map(p=>p.name).join("|");if(sig!==lastSig){lastSig=sig;sync()}q=clamp(q+(drawn-t0>26?.1:drawn-t0<10?-.05:0),1,1.8);
 }
 function tick(now){
  requestAnimationFrame(tick);
@@ -194,7 +199,7 @@ function tick(now){
  const mode=$("sun").value;
  if(mode==="fast"){time+=dt*72e5*$("speed").value/3;dirty=true}
  else{time=Date.now()+$("shift").value*36e5;if(now-drawn>5000)dirty=true}
- if(pins.length===2&&!still)dirty=true;
+ if(pins.length>1&&!still)dirty=true;
  if(Math.abs(zt-zoom)>.002){zoom+=(zt-zoom)*Math.min(1,dt*10);dirty=true}else zoom=zt;
  if(target){
   const k=Math.min(1,dt*4),dx=wrap(target[1]-lon0),dy=clamp(target[0],-80,80)-tilt;
@@ -213,7 +218,7 @@ const turn=(x,y)=>{lon0=wrap(lon0+x);tilt=clamp(tilt+y,-80,80);target=null;dirty
 const leaveFollow=()=>{if($("sun").value==="follow")$("sun").value="live"};
 const pts=new Map();
 const spread=()=>{const[a,b]=[...pts.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
-cv.onpointerdown=e=>{down=pts.size?null:[e.offsetX,e.offsetY];pts.set(e.pointerId,[e.offsetX,e.offsetY]);cv.setPointerCapture(e.pointerId);vel=0;target=null;hover="";leaveFollow()};
+cv.onpointerdown=e=>{stopTour();down=pts.size?null:[e.offsetX,e.offsetY];pts.set(e.pointerId,[e.offsetX,e.offsetY]);cv.setPointerCapture(e.pointerId);vel=0;target=null;hover="";leaveFollow()};
 cv.onpointermove=e=>{
  const o=pts.get(e.pointerId);
  if(!o){const p=unproject(e.offsetX,e.offsetY);
@@ -228,7 +233,7 @@ cv.onpointerup=cv.onpointercancel=e=>{
  if(down&&e.type==="pointerup"&&Math.hypot(e.offsetX-down[0],e.offsetY-down[1])<7)tap(e.offsetX,e.offsetY);
  down=null;
 };
-const add=q=>{if(pins.length===2)pins=[];pins.push(q);hover="";dirty=true};
+const add=q=>{if(pins.length>=6)pins=[];pins.push(q);hover="";dirty=true};
 function tap(x,y){
  const p=unproject(x,y);vel=0;dirty=true;
  if(!p){pins=[];chosen=0;return}
@@ -240,15 +245,15 @@ function tap(x,y){
 }
 function flyTo(q){
  leaveFollow();vel=0;run(false);add(q);
- if(pins.length<2||angle(...pins)>3.1){target=[q.lat,q.lon];return setZoom(Math.max(zoom,1.8))}
- const A=vec(pins[0]),B=vec(pins[1]),m=A.map((x,i)=>x+B[i]);
+ const m=pins.map(vec).reduce((u,v)=>u.map((x,i)=>x+v[i]));
+ if(pins.length<2||Math.hypot(...m)<.3){target=[q.lat,q.lon];return setZoom(Math.max(zoom,1.8))}
  target=[Math.atan2(m[2],Math.hypot(m[0],m[1]))*RAD,Math.atan2(m[1],m[0])*RAD];setZoom(1);
 }
 cv.onpointerleave=()=>{hover="";dirty=true};
 cv.addEventListener("wheel",e=>{e.preventDefault();setZoom(zt*Math.exp(-e.deltaY*.0015))},{passive:false});
 cv.onkeydown=e=>{
  const s=5/zoom,m={ArrowLeft:[s,0],ArrowRight:[-s,0],ArrowUp:[0,s],ArrowDown:[0,-s]}[e.key];
- if(m){leaveFollow();turn(...m)}else if(e.key===" ")run(!running);else if(e.key==="Escape"){pins=[];chosen=0;dirty=true}else if(e.key==="l"){const o=$("look");o.selectedIndex=(o.selectedIndex+1)%3;o.onchange()}else if(e.key==="+"||e.key==="=")setZoom(zt*1.2);else if(e.key==="-")setZoom(zt/1.2);else return;
+ if(m){leaveFollow();turn(...m)}else if(e.key===" ")run(!running);else if(e.key==="Escape"){stopTour();pins=[];chosen=0;dirty=true}else if(e.key==="l"){const o=$("look");o.selectedIndex=(o.selectedIndex+1)%3;o.onchange()}else if(e.key==="+"||e.key==="=")setZoom(zt*1.2);else if(e.key==="-")setZoom(zt/1.2);else return;
  e.preventDefault();
 };
 $("pause").onclick=()=>run(!running);
@@ -262,7 +267,7 @@ $("me").onclick=()=>{
  navigator.geolocation.getCurrentPosition(({coords:c})=>{chosen=0;flyTo({name:"My location",lat:c.latitude,lon:c.longitude,tz:Intl.DateTimeFormat().resolvedOptions().timeZone})},fail);
 };
 $("city").onchange=e=>{
- const raw=e.target.value.trim(),v=norm(raw);if(!v)return;
+ const raw=e.target.value.trim(),v=norm(raw);if(!v)return;stopTour();
  const hit=PLACE.get(v)||[...PLACE].find(([k])=>k.startsWith(v))?.[1]||[...PLACE].find(([k])=>k.includes(v))?.[1];
  if(!hit){hover=`No place called “${raw}”. Try a city or country name.`;dirty=true;return}
  e.target.value="";e.target.blur();
@@ -289,6 +294,23 @@ $("anti").onclick=()=>{
  if(!o){hover="Pin a place first, then find the opposite side of the Earth.";dirty=true;return}
  pins=[o];chosen=0;flyTo({name:`Opposite of ${o.name}`,lat:-o.lat,lon:wrap(o.lon+180)});
 };
+const stopTour=()=>{if(tour){clearInterval(tour);tour=0;$("tour").textContent="Tour"}};
+$("tour").onclick=()=>{
+ if(tour)return stopTour();
+ $("tour").textContent="Stop tour";
+ const go=()=>{const c=CITIES[Math.random()*CITIES.length|0];pins=[];chosen=0;flyTo({name:c[0],lat:c[1],lon:c[2],tz:c[3]})};
+ go();tour=setInterval(go,8000);
+};
+$("link").onclick=async()=>{
+ sync();
+ try{await navigator.clipboard.writeText(location.href);hover=pins.length?"Copied a link to this view.":"Copied the page link. Pin places first to share a trip."}
+ catch(_){hover="Copy failed. Your browser may block clipboard access here."}
+ dirty=true;
+};
+try{
+ const list=location.hash.slice(1).split(";").slice(0,6).map(r=>{const[la,lo,...n]=r.split(","),name=decodeURIComponent(n.join(",")).slice(0,60),c=CITIES.find(c=>c[0]===name);return{name,lat:+la,lon:+lo,tz:c&&c[3]}}).filter(q=>q.name&&Math.abs(q.lat)<=90&&Math.abs(q.lon)<=180);
+ if(list.length){pins=list;running=false;const l=list[list.length-1];target=[l.lat,l.lon];setZoom(list.length>1?1:1.8,1)}
+}catch(_){}
 new IntersectionObserver(([e])=>vis=e.isIntersecting).observe(cv);
 new ResizeObserver(resize).observe(cv);
 resize();run(running);requestAnimationFrame(tick);
