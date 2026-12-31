@@ -39,7 +39,7 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--dim);padding:8px}summa
 <select id="look" aria-label="Look"><option value="mono">Mono</option><option value="colour">Colour</option><option value="matrix">Matrix</option></select></div>
 <div class="grp"><button id="pause">Pause</button><button id="reset">Reset</button><button id="me">My location</button><button id="anti">Opposite side</button><button id="tour">Tour</button><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button></div>
 <div class="grp"><label>Spin speed <input id="speed" type="range" min="1" max="10" value="3"></label><label>Shift hours <input id="shift" type="range" min="-24" max="24" step="0.5" value="0"></label></div>
-<details><summary>More tools</summary><div class="grp"><button id="rev">Reverse spin</button><button id="unit">Kilometres</button><button id="save">Save image</button><button id="copy">Copy as text</button><button id="link">Copy link</button></div></details>
+<details><summary>More tools</summary><div class="grp"><button id="rev">Reverse spin</button><button id="unit">Kilometres</button><button id="save">Save image</button><button id="copy">Copy as text</button><button id="link">Copy link</button><button id="clear">Clear pins</button></div></details>
 </nav>
 <p class="key"><b>o</b> city by day &nbsp; <b>*</b> city by night &nbsp; <b>@</b> your pins (numbered on a trip) &nbsp; <b>☼</b> the sun &nbsp; <b>☾</b> the moon. Tap a pin to remove it, Backspace removes the last one. Zoom in for country names. Arrow keys turn, + and − zoom, space pauses, l changes the look, Esc clears pins.</p>
 </main>
@@ -128,14 +128,17 @@ function daylight(q){
 function sync(){try{history.replaceState(null,"",pins.length?"#"+pins.map(q=>[q.lat.toFixed(2),q.lon.toFixed(2),encodeURIComponent(q.name)].join(",")).join(";"):location.pathname+location.search)}catch(_){}}
 const SEASON=["March equinox","June solstice","September equinox","December solstice"];
 function season(){const S=sun(),k=Math.ceil(S.ecl/90-1e-9)%4,n=Math.round(((k*90-S.ecl+360)%360)/S.v);return n<1?`${SEASON[k]} is today.`:`Next: ${SEASON[k]} in ${n} day${n>1?"s":""}.`}
+const hh=h=>{const m=Math.round(h*60);return`${String(m/60|0).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`};
+const overlap=(a,b,d)=>{d=((d+12)%24+24)%24-12;const s=Math.max(9,9-d),e=Math.min(17,17-d);return e-s>=.5?` Working hours (09:00–17:00) overlap ${hh(s)}–${hh(e)} in ${a.name}, which is ${hh(s+d)}–${hh(e+d)} in ${b.name}.`:" Working hours (09:00–17:00) do not overlap."};
+const spin=q=>{const v=1674.4*Math.cos(q.lat/RAD);return v<5?"The ground here barely moves as Earth turns.":`The ground here moves at ${Math.round(v*(miles?.621371:1)).toLocaleString("en")} ${miles?"mph":"km/h"} as Earth turns.`};
 function describe(){
  const[a,b]=pins;
- if(!a)return"Tap a place to pin it. Tap up to six to plan a trip.";
- if(!b)return`${a.name}${a.tz?`, ${clock(time,a.tz)} local time (${utc(a.tz)})`:""}. ${daylight(a)}`;
+ if(!a)return"Tap a place to pin it, up to six for a trip. Tap a pin to remove it.";
+ if(!b)return`${a.name}${a.tz?`, ${clock(time,a.tz)} local time (${utc(a.tz)})`:""}. ${daylight(a)} ${spin(a)}`;
  let s=`${pins.map(q=>q.name).join(" → ")}: ${fly()}`;
  if(pins.length>2)return s+".";
  s+=(angle(a,b)>.001&&angle(a,b)<3.14?`, heading ${compass(a,b)}`:"")+".";
- if(a.tz&&b.tz){const d=Math.round((wall(b.tz)-wall(a.tz))/36e4)/10;s+=d?` ${b.name} is ${Math.abs(d)} h ${d>0?"ahead of":"behind"} ${a.name}.`:" Both show the same time.";const dd=day(b.tz)-day(a.tz);s+=dd>0?` It is already tomorrow in ${b.name}.`:dd<0?` It is still yesterday in ${b.name}.`:""}
+ if(a.tz&&b.tz){const d=Math.round((wall(b.tz)-wall(a.tz))/36e4)/10;s+=d?` ${b.name} is ${Math.abs(d)} h ${d>0?"ahead of":"behind"} ${a.name}.`:" Both show the same time.";const dd=day(b.tz)-day(a.tz);s+=dd>0?` It is already tomorrow in ${b.name}.`:dd<0?` It is still yesterday in ${b.name}.`:"";s+=overlap(a,b,d)}
  return s;
 }
 function render(){
@@ -202,7 +205,7 @@ function render(){
  pins.forEach((q,i)=>{const m=proj(q.lat,q.lon);if(m.z>0)put(pins.length>1?String(i+1):"@",m.px,m.py,T.hi,1)});
  g.globalAlpha=1;
  const iso=new Date(time).toISOString(),shift=+$("shift").value;
- $("info").textContent=hover||`${off?"":iso.slice(0,10)+" "+iso.slice(11,16)+" UTC"+(shift&&$("sun").value!=="fast"?` (${shift>0?"+":""}${shift} h)`:"")+", "+phase(mo.elong)+" moon. "}Drag to turn, pinch or scroll to zoom (${zoom.toFixed(1)}×).`;
+ $("info").textContent=hover||`${off?"":iso.slice(0,10)+" "+iso.slice(11,16)+" UTC"+(shift&&$("sun").value!=="fast"?` (${shift>0?"+":""}${shift} h)`:"")+", "+phase(mo.elong)+" moon. "}${$("sun").value==="fast"?`Time-lapse ${(+$("speed").value*2/3).toFixed(1)} h per second. `:""}Drag to turn, pinch or scroll to zoom (${zoom.toFixed(1)}×).`;
  const st=`The planet ${shift||$("sun").value==="fast"?"at the time shown":"as it looks right now"}, drawn in text. ${season()}`;
  if($("sub").textContent!==st)$("sub").textContent=st;
  const txt=describe();
@@ -253,7 +256,7 @@ cv.onpointerup=cv.onpointercancel=e=>{
 const add=q=>{if(pins.length&&pins[pins.length-1].name===q.name)return;if(pins.length>=6)pins=[];pins.push(q);hover="";dirty=true};
 function tap(x,y){
  const p=unproject(x,y);vel=0;dirty=true;
- if(!p){pins=[];chosen=0;return}
+ if(!p){chosen=0;return}
  const hit=pins.findIndex(q=>{const m=proj(q.lat,q.lon);return m.z>0&&Math.hypot(m.px-x,m.py-y)<12});
  if(hit>=0){pins.splice(hit,1);chosen=0;run(false);return}
  const c=CITIES.find(c=>{const m=proj(c[1],c[2]);return m.z>.15&&Math.hypot(m.px-x,m.py-y)<12});
@@ -298,7 +301,7 @@ $("shift").oninput=$("sun").onchange=()=>{dirty=true};
 $("look").onchange=()=>{dirty=true;try{localStorage.setItem("look",$("look").value)}catch(e){}};
 $("save").onclick=()=>{
  render();const c=document.createElement("canvas"),x=c.getContext("2d");c.width=cv.width;c.height=cv.height;
- x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,0);
+ x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,0);x.fillStyle="#bbb";x.textAlign="center";x.font=`${Math.max(12,c.width/70|0)}px monospace`;x.fillText($("sel").textContent,c.width/2,c.height-10,c.width-24);
  c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="earth.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)});
 };
 $("unit").onclick=e=>{miles=!miles;e.target.textContent=miles?"Miles":"Kilometres";dirty=true;try{localStorage.setItem("miles",miles?"1":"")}catch(_){}};
@@ -320,6 +323,7 @@ $("tour").onclick=()=>{
  const go=()=>{const c=CITIES[Math.random()*CITIES.length|0];pins=[];chosen=0;flyTo({name:c[0],lat:c[1],lon:c[2],tz:c[3]})};
  go();tour=setInterval(go,8000);
 };
+$("clear").onclick=()=>{stopTour();pins=[];chosen=0;dirty=true};
 $("link").onclick=async()=>{
  sync();
  try{await navigator.clipboard.writeText(location.href);hover=pins.length?"Copied a link to this view.":"Copied the page link. Pin places first to share a trip."}
