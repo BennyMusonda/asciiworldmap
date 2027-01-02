@@ -168,7 +168,7 @@ function render(){
    else if(day)put(ramp[Math.min(ramp.length-1,(lit*7|0)+(coast?3:0))],px,py,!off&&s<.1?T.dusk:lk==="colour"&&Math.abs(p.lat)>66?"#e8f4ff":T.land,coast?1:.45+.5*lit);
    else{let m=0;for(const c of cl){const d=p.x*c.x+p.y*c.y+p.z*c.z;if(d>m)m=d}
     if(m>.9985&&(m>.9996||(i*7+j*13)%3))put(m>.9996?"*":"·",px,py,T.city,m>.9996?1:.6);
-    else put(coast?":":".",px,py,T.night,coast?.8:.5)}
+    else put(coast?"+":":",px,py,T.night,coast?.85:.55)}
   }else{
    const near=v=>Math.abs(v-Math.round(v/step)*step)<deg*.5;
    const glint=off||!day?0:Math.pow(Math.max(0,(p.x*sp.x+p.y*sp.y+p.z*(sp.z+1))/hl),90);
